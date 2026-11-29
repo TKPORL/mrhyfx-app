@@ -13,6 +13,7 @@ import 'about_page.dart';
 import 'detail_page.dart';
 import 'favorites_page.dart';
 import 'theme.dart';
+import 'announcement_body.dart';
 import 'tip.dart';
 
 class MePage extends StatefulWidget {
@@ -434,6 +435,15 @@ class _MePageState extends State<MePage> {
     final body = (a['body'] ?? '').toString();
     // 标题与弹层标题重名时不重复显示（站长曾把标题也写成「公告」）
     final showTitle = title.isNotEmpty && title != '公告' && title != '📢 公告';
+    final inlineBody = buildAnnouncementBody(
+      body,
+      style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2),
+      buttonStyle: AnnouncementButtonStyle(
+        background: T.ac.withOpacity(0.10),
+        foreground: T.ac,
+      ),
+    );
+    final inlineUrls = inlineBody.buttonUrls;
     final buttons = ((a['buttons'] as List?) ?? const [])
         .whereType<Map>()
         .map((b) => {
@@ -441,9 +451,11 @@ class _MePageState extends State<MePage> {
               'url': (b['url'] ?? '').toString().trim(),
             })
         .where((b) => b['text']!.isNotEmpty && b['url']!.isNotEmpty)
+        .where((b) => !inlineUrls.contains(b['url']))
         .toList();
-    final buttonUrls = buttons.map((b) => b['url']).toSet();
-    final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5]+')
+    final buttonUrls = {...buttons.map((b) => b['url']!), ...inlineUrls};
+    // 排除 ) 和 】：正文标记【文字】(网址) 里的链接已被原位渲染，不能再抓进底部列表
+    final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5)】]+')
         .allMatches(body)
         .map((m) => m.group(0)!)
         .where((url) => !buttonUrls.contains(url))
@@ -465,7 +477,7 @@ class _MePageState extends State<MePage> {
             Text(date, style: TextStyle(fontSize: 11, color: T.tx3)),
             const SizedBox(height: 8),
           ],
-          SelectableText(body, style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2)),
+          inlineBody.widget,
           if (buttons.isNotEmpty || urls.isNotEmpty) ...[
             const SizedBox(height: 10),
             for (final button in buttons)

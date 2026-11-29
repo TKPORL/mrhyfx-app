@@ -19,6 +19,11 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 统一 **3:4**（`AspectRatio(3/4)` + `BoxFit.cover`）：所有游戏封面同一比例、填满裁切，图片从状态栏下方开始。
 这是站长 2026-11-23 确认的方案，别再改成 contain/原比例（会破坏列表整齐度）。
 
+## 公告正文里的链接按钮
+
+正文任意位置写 `【按钮文字】(https://完整网址)`，APP 会在原位渲染成可点击的小按钮，网址不显示、也不在底部重复。解析与渲染在 `lib/ui/announcement_body.dart`（`buildAnnouncementBody`），首页铃铛与「我的 → 公告」共用。
+带标记时用 `Text.rich`（`SelectableText` 不支持 `WidgetSpan` 会报错）；无标记仍用 `SelectableText` 保留长按复制。旧公告的 `buttons` 字段继续兼容。
+
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
 所以在本地提交时 **绝对不要用 `git add -A` / `git add .`**——它会把「远端有、本地没有」的三份配置当成删除提交，导致后台数据凭空消失（2026-11-24 踩过，`e895ad7` 删掉了 announcements.json）。

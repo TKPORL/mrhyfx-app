@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api.dart';
 import 'theme.dart';
+import 'announcement_body.dart';
 
 /// 公告弹层：首页铃铛和「我的 → 公告」共用
 Future<void> showAnnouncements(BuildContext context) async {
@@ -42,6 +43,15 @@ Widget _annItem(BuildContext c, Map a) {
   final title = (a['title'] ?? '').toString().trim();
   final body = (a['body'] ?? '').toString();
   final showTitle = title.isNotEmpty && title != '公告' && title != '📢 公告';
+  final inlineBody = buildAnnouncementBody(
+    body,
+    style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2),
+    buttonStyle: AnnouncementButtonStyle(
+      background: T.ac.withOpacity(0.10),
+      foreground: T.ac,
+    ),
+  );
+  final inlineUrls = inlineBody.buttonUrls;
   final buttons = ((a['buttons'] as List?) ?? const [])
       .whereType<Map>()
       .map((b) => {
@@ -49,9 +59,11 @@ Widget _annItem(BuildContext c, Map a) {
             'url': (b['url'] ?? '').toString().trim(),
           })
       .where((b) => b['text']!.isNotEmpty && b['url']!.isNotEmpty)
+      .where((b) => !inlineUrls.contains(b['url']))
       .toList();
-  final buttonUrls = buttons.map((b) => b['url']).toSet();
-  final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5]+')
+  final buttonUrls = {...buttons.map((b) => b['url']!), ...inlineUrls};
+  // 排除 ) 和 】：正文标记【文字】(网址) 里的链接已被原位渲染，不能再抓进底部列表
+  final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5)】]+')
       .allMatches(body)
       .map((m) => m.group(0)!)
       .where((url) => !buttonUrls.contains(url))
@@ -73,7 +85,7 @@ Widget _annItem(BuildContext c, Map a) {
           Text(date, style: TextStyle(fontSize: 11, color: T.tx3)),
           const SizedBox(height: 8),
         ],
-        SelectableText(body, style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2)),
+        inlineBody.widget,
         if (buttons.isNotEmpty || urls.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final button in buttons)
