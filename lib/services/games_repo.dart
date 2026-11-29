@@ -14,13 +14,10 @@ class GamesRepo {
   static String? get error => _error;
 
   static Future<List<Game>> load({bool force = false}) async {
-    if (!force && _all.isNotEmpty) return _all;
-    if (_loading) {
-      while (_loading) {
-        await Future.delayed(const Duration(milliseconds: 120));
-      }
-      return _all;
+    while (_loading) {
+      await Future.delayed(const Duration(milliseconds: 120));
     }
+    if (!force && _all.isNotEmpty) return _all;
     _loading = true;
     _error = null;
     try {

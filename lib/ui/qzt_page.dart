@@ -120,7 +120,9 @@ class _QztPageState extends State<QztPage> {
 
   Widget _card(Game g) {
     return GestureDetector(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailPage(game: g))),
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailPage(game: g)));
+      },
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
         child: Stack(

@@ -16,7 +16,8 @@ class Cache {
       final f = await _file(key);
       if (!await f.exists()) return null;
       final st = await f.stat();
-      if (DateTime.now().difference(st.modified) > ttl) return null;
+      final age = DateTime.now().difference(st.modified);
+      if (age.isNegative || age > ttl) return null;
       return jsonDecode(await f.readAsString());
     } catch (_) {
       return null;

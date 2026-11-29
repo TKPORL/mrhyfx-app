@@ -42,9 +42,19 @@ Widget _annItem(BuildContext c, Map a) {
   final title = (a['title'] ?? '').toString().trim();
   final body = (a['body'] ?? '').toString();
   final showTitle = title.isNotEmpty && title != '公告' && title != '📢 公告';
+  final buttons = ((a['buttons'] as List?) ?? const [])
+      .whereType<Map>()
+      .map((b) => {
+            'text': (b['text'] ?? b['title'] ?? '').toString().trim(),
+            'url': (b['url'] ?? '').toString().trim(),
+          })
+      .where((b) => b['text']!.isNotEmpty && b['url']!.isNotEmpty)
+      .toList();
+  final buttonUrls = buttons.map((b) => b['url']).toSet();
   final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5]+')
       .allMatches(body)
       .map((m) => m.group(0)!)
+      .where((url) => !buttonUrls.contains(url))
       .toSet()
       .toList();
   final date = (a['date'] ?? '').toString();
@@ -64,8 +74,38 @@ Widget _annItem(BuildContext c, Map a) {
           const SizedBox(height: 8),
         ],
         SelectableText(body, style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2)),
-        if (urls.isNotEmpty) ...[
+        if (buttons.isNotEmpty || urls.isNotEmpty) ...[
           const SizedBox(height: 10),
+          for (final button in buttons)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: GestureDetector(
+                onTap: () => launchUrl(
+                  Uri.parse(button['url']!),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: T.ac.withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.open_in_new, size: 13, color: T.ac),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(button['text']!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: T.ac)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           for (final u in urls)
             Padding(
               padding: const EdgeInsets.only(top: 6),

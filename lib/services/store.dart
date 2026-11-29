@@ -17,6 +17,14 @@ class Store {
     }
   }
 
+  static Future<Set<int>> reconcileFavs(Iterable<int> validIds) async {
+    final current = await favs();
+    final valid = validIds.toSet();
+    current.retainAll(valid);
+    await saveFavs(current);
+    return current;
+  }
+
   static Future<void> saveFavs(Set<int> v) async {
     final p = await _prefs;
     await p.setString('favs', jsonEncode(v.toList()));
@@ -33,12 +41,20 @@ class Store {
     }
   }
 
+  static Future<List<int>> reconcileRecent(Iterable<int> validIds) async {
+    final current = await recent();
+    final valid = validIds.toSet();
+    final seen = <int>{};
+    final cleaned = current.where((id) => valid.contains(id) && seen.add(id)).toList();
+    await setRecent(cleaned);
+    return cleaned;
+  }
+
   static Future<void> pushRecent(int id) async {
-    final list = await recent();
-    list.remove(id);
-    list.insert(0, id);
+    final current = await recent();
+    final list = <int>[id, ...current.where((item) => item != id)];
     final p = await _prefs;
-    await p.setString('recent', jsonEncode(list.take(20).toList()));
+    await p.setString('recent', jsonEncode(list));
   }
 
   static Future<void> setRecent(List<int> v) async {

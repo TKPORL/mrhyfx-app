@@ -3,6 +3,7 @@ import 'hot_page.dart';
 import 'library_page.dart';
 import 'qzt_page.dart';
 import '../services/store.dart';
+import 'detail_page.dart';
 import 'me_page.dart';
 import '../services/tab_tick.dart';
 import 'theme.dart';
@@ -20,12 +21,14 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    Store.favs().then((v) => setState(() => _favs = v));
+    Store.favs().then((v) {
+      if (mounted) setState(() => _favs = v);
+    });
   }
 
   Future<void> reloadFavs() async {
     final v = await Store.favs();
-    setState(() => _favs = v);
+    if (mounted) setState(() => _favs = v);
   }
 
   @override
@@ -47,7 +50,7 @@ class _HomeShellState extends State<HomeShell> {
             TickerMode(enabled: _i == i, child: pages[i]),
         ],
       ),
-      bottomNavigationBar: _PillNav(index: _i, onTap: (i) { setState(() => _i = i); TabTick.bump(); }),
+      bottomNavigationBar: _PillNav(index: _i, onTap: (i) { if (i != _i) { setState(() => _i = i); TabTick.bump(); } }),
     );
   }
 }

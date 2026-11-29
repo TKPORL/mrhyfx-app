@@ -7,6 +7,7 @@ import '../services/cache.dart';
 import '../services/dim.dart';
 import '../services/games_repo.dart';
 import '../services/store.dart';
+import '../services/tab_tick.dart';
 import '../services/theme_ctrl.dart';
 import 'about_page.dart';
 import 'detail_page.dart';
@@ -26,6 +27,7 @@ class _MePageState extends State<MePage> {
   int _recentCount = 0;
   Map<String, dynamic>? _links;
   int _annCount = 0;
+  bool _booting = false;
   String _ver = '1.0.0';
   String _modeLabel = '深色';
   String _dimLabel = '100%';
@@ -33,24 +35,52 @@ class _MePageState extends State<MePage> {
   @override
   void initState() {
     super.initState();
+    TabTick.value.addListener(_onTabTick);
     _boot();
   }
 
+  void _onTabTick() {
+    _boot();
+  }
+
+  @override
+  void dispose() {
+    TabTick.value.removeListener(_onTabTick);
+    super.dispose();
+  }
+
   Future<void> _boot() async {
-    final favs = await Store.favs();
-    final recent = await Store.recent();
-    final links = await Api.json(Api.appRepo, 'app-links.json');
-    final ann = await Api.json(Api.appRepo, 'announcements.json');
-    final ver = await Api.json(Api.appRepo, 'version.json');
-    _syncModeLabel();
+    if (!mounted || _booting) return;
+    _booting = true;
+    final linksFuture = Api.json(Api.appRepo, 'app-links.json');
+    final annFuture = Api.json(Api.appRepo, 'announcements.json');
+    final verFuture = Api.json(Api.appRepo, 'version.json');
+    final all = await GamesRepo.load();
     if (!mounted) return;
+    final validIds = all.map((g) => g.id).toSet();
+    final storedFavs = await Store.favs();
+    final storedRecent = await Store.recent();
+    final hasGameData = all.isNotEmpty;
+    final favs = hasGameData ? await Store.reconcileFavs(validIds) : storedFavs;
+    final recent = hasGameData ? await Store.reconcileRecent(validIds) : storedRecent;
+    final links = await linksFuture;
+    final ann = await annFuture;
+    final ver = await verFuture;
+    _syncModeLabel();
+    if (!mounted) {
+      _booting = false;
+      return;
+    }
     setState(() {
       _favCount = favs.length;
       _recentCount = recent.length;
       _links = links;
-      _annCount = (ann?['items'] is List) ? (ann!['items'] as List).length : 0;
+      _annCount = (ann?['items'] is List)
+          ? (ann!['items'] as List).whereType<Map>().where((a) => a['visible'] != false).length
+          : 0;
       _ver = ver?['version']?.toString() ?? '1.0.0';
     });
+    _booting = false;
   }
 
   Future<void> _open(String? url) async {
@@ -404,7 +434,21 @@ class _MePageState extends State<MePage> {
     final body = (a['body'] ?? '').toString();
     // 标题与弹层标题重名时不重复显示（站长曾把标题也写成「公告」）
     final showTitle = title.isNotEmpty && title != '公告' && title != '📢 公告';
-    final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5]+').allMatches(body).map((m) => m.group(0)!).toSet().toList();
+    final buttons = ((a['buttons'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((b) => {
+              'text': (b['text'] ?? b['title'] ?? '').toString().trim(),
+              'url': (b['url'] ?? '').toString().trim(),
+            })
+        .where((b) => b['text']!.isNotEmpty && b['url']!.isNotEmpty)
+        .toList();
+    final buttonUrls = buttons.map((b) => b['url']).toSet();
+    final urls = RegExp(r'https?://[^\s\u4e00-\u9fa5]+')
+        .allMatches(body)
+        .map((m) => m.group(0)!)
+        .where((url) => !buttonUrls.contains(url))
+        .toSet()
+        .toList();
     final date = (a['date'] ?? '').toString();
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -422,8 +466,35 @@ class _MePageState extends State<MePage> {
             const SizedBox(height: 8),
           ],
           SelectableText(body, style: TextStyle(fontSize: 13.5, height: 1.75, color: T.tx2)),
-          if (urls.isNotEmpty) ...[
+          if (buttons.isNotEmpty || urls.isNotEmpty) ...[
             const SizedBox(height: 10),
+            for (final button in buttons)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: GestureDetector(
+                  onTap: () => _open(button['url']),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: T.ac.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.open_in_new, size: 13, color: T.ac),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(button['text']!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: T.ac)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             for (final u in urls)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -459,20 +530,28 @@ class _MePageState extends State<MePage> {
 
   Future<void> _showRecent() async {
     Tip.show(context, '读取中…');
-    final ids = await Store.recent();
     final all = await GamesRepo.load();
+    if (all.isEmpty) {
+      if (mounted) Tip.show(context, '游戏列表还没加载完成');
+      return;
+    }
+    final ids = await Store.reconcileRecent(all.map((g) => g.id));
     if (!mounted) return;
     final list = ids.map((i) => GamesRepo.byId(i)).whereType<Game>().toList();
+    setState(() => _recentCount = list.length);
     showModalBottomSheet(
       context: context,
       backgroundColor: T.card,
+      isScrollControlled: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (c) => SafeArea(
-        child: ListView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.78),
+          child: ListView(
           shrinkWrap: true,
           padding: EdgeInsets.fromLTRB(16, 16, 16, 18),
           children: [
-            Text('最近浏览', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+            Text('最近浏览 · ${list.length} 款', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
             SizedBox(height: 10),
             if (list.isEmpty) Text('还没有记录', style: TextStyle(color: T.tx3)),
             for (final g in list)
@@ -487,13 +566,15 @@ class _MePageState extends State<MePage> {
                 ),
                 title: Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13)),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(c);
-                  Navigator.of(context)
+                  await Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => DetailPage(game: g)));
+                  await _boot();
                 },
               ),
           ],
+          ),
         ),
       ),
     );

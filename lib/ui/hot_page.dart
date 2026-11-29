@@ -125,7 +125,9 @@ class _HotPageState extends State<HotPage> {
 
   Widget _card(Game g, int rank) {
     return GestureDetector(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailPage(game: g))),
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailPage(game: g)));
+      },
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
         child: Stack(

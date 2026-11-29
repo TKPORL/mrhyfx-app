@@ -98,6 +98,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
     final v = await Store.favs();
     if (!v.remove(id)) v.add(id);
     await Store.saveFavs(v);
+    if (mounted) setState(() {});
     await widget.onFavChanged();
   }
 
