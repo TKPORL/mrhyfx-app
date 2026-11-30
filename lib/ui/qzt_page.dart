@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/game.dart';
 import '../services/games_repo.dart';
+import 'comments_page.dart';
 import 'detail_page.dart';
 import 'enter.dart';
 import 'theme.dart';
@@ -63,9 +63,9 @@ class _QztPageState extends State<QztPage> {
                           style: TextStyle(fontSize: 12.5, color: T.tx3)),
                       SizedBox(height: 12),
                       GestureDetector(
-                        onTap: () => launchUrl(
-                            Uri.parse('https://tkporl.github.io/mrhyfx/qzt.html'),
-                            mode: LaunchMode.externalApplication),
+                        onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const CommentsPage())),
                         child: Container(
                           width: double.infinity,
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -79,10 +79,10 @@ class _QztPageState extends State<QztPage> {
                               Icon(Icons.edit_note_rounded, size: 17, color: T.ac),
                               SizedBox(width: 9),
                               Expanded(
-                                child: Text('想求游戏？点我到求助帖留言',
+                                child: Text('想求游戏？到留言板留言',
                                     style: TextStyle(fontSize: 13, color: T.tx2)),
                               ),
-                              Icon(Icons.open_in_new, size: 14, color: T.ac),
+                              Icon(Icons.chevron_right_rounded, size: 17, color: T.ac),
                             ],
                           ),
                         ),

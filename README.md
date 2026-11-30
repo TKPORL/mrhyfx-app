@@ -24,6 +24,16 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 正文任意位置写 `【按钮文字】(https://完整网址)`，APP 会在原位渲染成可点击的小按钮，网址不显示、也不在底部重复。解析与渲染在 `lib/ui/announcement_body.dart`（`buildAnnouncementBody`），首页铃铛与「我的 → 公告」共用。
 带标记时用 `Text.rich`（`SelectableText` 不支持 `WidgetSpan` 会报错）；无标记仍用 `SelectableText` 保留长按复制。旧公告的 `buttons` 字段继续兼容。
 
+## 留言板（2026-11-30）
+
+求助帖页顶部入口进入 `lib/ui/comments_page.dart`，读写网站 `comments` 表里 `url=/qzt.html` 的评论，与网页求助帖评论区是同一份数据（网页发的 APP 能看到，反之亦然）。
+
+- 配置来自网站 `site.json` 的 `comments`（url / anonKey / enabled），`lib/services/comments_api.dart` 缓存 1 小时。
+- 发表走 `rpc/guard_comment`，沿用网页防刷（30 秒 1 条、5 分钟 3 条、10 分钟禁重复相同内容）；邮箱必填，站长回复走现有邮件通知。
+- 昵称/邮箱首次填写后存 shared_preferences（`mrhx_comment_nick` / `mrhx_comment_mail`）。
+- 首屏 30 条，置顶优先、其余最新在前；滚到底自动加载更多，下拉刷新；点某条可回复（pid）。
+- **不要改成按游戏 id 取评论**：网页评论按帖子页存，APP 详情页是单款游戏，会串台；以后要做每款游戏评论，另建表。
+
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
 所以在本地提交时 **绝对不要用 `git add -A` / `git add .`**——它会把「远端有、本地没有」的三份配置当成删除提交，导致后台数据凭空消失（2026-11-24 踩过，`e895ad7` 删掉了 announcements.json）。
