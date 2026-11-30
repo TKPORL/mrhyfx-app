@@ -93,7 +93,8 @@ class CommentsApi {
     final res = await http
         .get(uri, headers: _headers(cfg['key']!, count: true))
         .timeout(const Duration(seconds: 12));
-    if (res.statusCode != 200) {
+    // PostgREST 带 Prefer: count=exact 分页时返回 206 Partial Content，不是 200
+    if (res.statusCode != 200 && res.statusCode != 206) {
       throw Exception('加载留言失败（HTTP ${res.statusCode}）');
     }
     final arr = jsonDecode(utf8.decode(res.bodyBytes));
