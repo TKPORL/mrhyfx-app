@@ -32,7 +32,13 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 - 发表走 `rpc/guard_comment`，沿用网页防刷（30 秒 1 条、5 分钟 3 条、10 分钟禁重复相同内容）；邮箱必填，站长回复走现有邮件通知。
 - 昵称/邮箱首次填写后存 shared_preferences（`mrhx_comment_nick` / `mrhx_comment_mail`）。
 - 首屏 30 条，置顶优先、其余最新在前；滚到底自动加载更多，下拉刷新；点某条可回复（pid）。
+- **楼层规则与网页一致**：顶层按「置顶 + 最新活动」倒序，回复按时间正序缩进挂在父评论下；分页首屏若从回复开始，会用 `fetchByIds` 补拉父评论，避免楼层散掉。
+- 点「回复」会自动聚焦输入框、输入框提示「回复 @谁」，被回复那条高亮 3 秒。
 - **不要改成按游戏 id 取评论**：网页评论按帖子页存，APP 详情页是单款游戏，会串台；以后要做每款游戏评论，另建表。
+
+## 数据线路（2026-11-30）
+
+`lib/services/api.dart` 对 `TKPORL/mrhyfx` 的 JSON 按「raw.githubusercontent.com → tkporl.github.io」依次尝试：raw 更新快但国内常被墙，Pages 与网站同域可达。`app-games.json`、`app-details/*.json`、`site.json` 都走这一套；`mrhyfx-app` 仓库仍只走 raw（Pages 不服务该仓库）。
 
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。

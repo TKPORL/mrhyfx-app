@@ -78,8 +78,31 @@ class CommentsApi {
         if (count) 'Prefer': 'count=exact',
       };
 
-  static Future<CommentPageData> fetch({int offset = 0, int limit = 30}) async {
+  /// 按 id 批量补拉（分页时父评论可能不在当前页，楼层会散）
+  static Future<List<AppComment>> fetchByIds(List<String> ids) async {
+    final uniq = ids.toSet().take(30).toList();
+    if (uniq.isEmpty) return [];
     final cfg = await _config();
+    if (cfg == null) return [];
+    final uri = Uri.parse('${cfg['url']}/rest/v1/comments').replace(
+      queryParameters: {
+        'select': 'id,pid,nick,content,is_admin,pinned,created_at',
+        'id': 'in.(${uniq.join(',')})',
+      },
+    );
+    final res = await http
+        .get(uri, headers: _headers(cfg['key']!))
+        .timeout(const Duration(seconds: 12));
+    if (res.statusCode != 200) return [];
+    final arr = jsonDecode(utf8.decode(res.bodyBytes));
+    if (arr is! List) return [];
+    return arr
+        .whereType<Map>()
+        .map((e) => AppComment.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  static Future<CommentPageData> fetch({int offset = 0, int limit = 30}) async {    final cfg = await _config();
     if (cfg == null) throw Exception('评论功能未配置或已关闭');
     final uri = Uri.parse('${cfg['url']}/rest/v1/comments').replace(
       queryParameters: {
