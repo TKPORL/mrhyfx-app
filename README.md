@@ -40,6 +40,14 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 
 `lib/services/api.dart` 对 `TKPORL/mrhyfx` 的 JSON 按「raw.githubusercontent.com → tkporl.github.io」依次尝试：raw 更新快但国内常被墙，Pages 与网站同域可达。`app-games.json`、`app-details/*.json`、`site.json` 都走这一套；`mrhyfx-app` 仓库仍只走 raw（Pages 不服务该仓库）。
 
+## 页面与弹窗（2026-11-30）
+
+- 公告：`showAnnouncements` 改居中 `Dialog`（原底部弹层），首页铃铛与「我的 → 公告」共用同一实现。
+- 站内页面：`lib/ui/web_page.dart` 用 `webview_flutter` 在 APP 内打开 `tkporl.github.io` 的页面（指南/工具/不限速），非本站链接仍走系统浏览器。
+- 最近浏览：`lib/ui/history_page.dart` 独立页，替代 `me_page` 的底部弹窗。
+- 详情介绍：数据到达时用 `AnimatedSize + AnimatedSwitcher` 淡入展开，不再瞬间出现。
+- 新依赖：`webview_flutter: ^4.8.0`。
+
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
 所以在本地提交时 **绝对不要用 `git add -A` / `git add .`**——它会把「远端有、本地没有」的三份配置当成删除提交，导致后台数据凭空消失（2026-11-24 踩过，`e895ad7` 删掉了 announcements.json）。

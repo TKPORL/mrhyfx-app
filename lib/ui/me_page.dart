@@ -10,8 +10,10 @@ import '../services/store.dart';
 import '../services/tab_tick.dart';
 import '../services/theme_ctrl.dart';
 import 'about_page.dart';
+import 'announce.dart';
 import 'detail_page.dart';
 import 'favorites_page.dart';
+import 'history_page.dart';
 import 'theme.dart';
 import 'announcement_body.dart';
 import 'tip.dart';
@@ -397,37 +399,7 @@ class _MePageState extends State<MePage> {
   }
 
   Future<void> _showAnn() async {
-    final ann = await Api.json(Api.appRepo, 'announcements.json');
-    final items = ((ann?['items'] as List?) ?? const [])
-        .whereType<Map>()
-        .where((a) => a['visible'] != false)
-        .toList();
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: T.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.78),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('公告', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text('长按正文可复制', style: TextStyle(fontSize: 11.5, color: T.tx3)),
-                const SizedBox(height: 14),
-                if (items.isEmpty) Text('暂无公告', style: TextStyle(color: T.tx3)),
-                for (final a in items) _annItem(a),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    await showAnnouncements(context);
   }
 
   Widget _annItem(Map a) {
@@ -541,54 +513,9 @@ class _MePageState extends State<MePage> {
   }
 
   Future<void> _showRecent() async {
-    Tip.show(context, '读取中…');
-    final all = await GamesRepo.load();
-    if (all.isEmpty) {
-      if (mounted) Tip.show(context, '游戏列表还没加载完成');
-      return;
-    }
-    final ids = await Store.reconcileRecent(all.map((g) => g.id));
-    if (!mounted) return;
-    final list = ids.map((i) => GamesRepo.byId(i)).whereType<Game>().toList();
-    setState(() => _recentCount = list.length);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: T.card,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.78),
-          child: ListView(
-          shrinkWrap: true,
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 18),
-          children: [
-            Text('最近浏览 · ${list.length} 款', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-            SizedBox(height: 10),
-            if (list.isEmpty) Text('还没有记录', style: TextStyle(color: T.tx3)),
-            for (final g in list)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(g.cover,
-                      width: 42, height: 52, fit: BoxFit.cover,
-                      errorBuilder: (a, b, c2) =>
-                          SizedBox(width: 42, height: 52, child: ColoredBox(color: T.card2))),
-                ),
-                title: Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13)),
-                onTap: () async {
-                  Navigator.pop(c);
-                  await Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => DetailPage(game: g)));
-                  await _boot();
-                },
-              ),
-          ],
-          ),
-        ),
-      ),
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const HistoryPage()),
     );
+    _boot();
   }
 }
