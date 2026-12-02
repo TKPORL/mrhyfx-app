@@ -541,55 +541,78 @@ class _ArticlePageState extends State<ArticlePage> {
     if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Wrap(
-        spacing: 7,
-        runSpacing: 7,
-        children: items.map((it) {
-          final name = (it['name'] ?? '').toString();
-          final url = (it['url'] ?? '').toString();
-          return GestureDetector(
-            onTap: () => _openLink(url),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 6, 11, 6),
-              decoration: BoxDecoration(
-                color: T.card,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: T.line, width: 0.8),
-              ),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _pillIcon(it),
-                  const SizedBox(width: 5),
-                  Text(name, style: TextStyle(fontSize: 12, color: T.tx2)),
+                  for (var j = i; j < i + 2 && j < items.length; j++) ...[
+                    if (j > i) const SizedBox(width: 8),
+                    Expanded(child: _pillCard(items[j])),
+                  ],
+                  if (i + 1 >= items.length) const Spacer(),
                 ],
               ),
             ),
-          );
-        }).toList(),
+        ],
       ),
     );
   }
 
-  Widget _pillIcon(Map it) {
+  Widget _pillCard(Map it) {
+    final name = (it['name'] ?? '').toString();
+    final url = (it['url'] ?? '').toString();
+    return GestureDetector(
+      onTap: () => _openLink(url),
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: T.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: T.line, width: 0.6),
+        ),
+        child: Row(
+          children: [
+            _pillIcon(it, 30),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      color: T.tx)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pillIcon(Map it, [double size = 30]) {
     final icon = (it['icon'] ?? '').toString();
     final name = (it['name'] ?? '').toString();
     if (icon.isNotEmpty) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(size * 0.3),
         child: Image.network(
           'https://tkporl.github.io/mrhyfx/' + icon,
-          width: 16,
-          height: 16,
+          width: size,
+          height: size,
           fit: BoxFit.cover,
-          errorBuilder: (c, u, e) => _pillFallback(name),
+          errorBuilder: (c, u, e) => _pillFallback(name, size),
         ),
       );
     }
-    return _pillFallback(name);
+    return _pillFallback(name, size);
   }
 
-  Widget _pillFallback(String name) {
+  Widget _pillFallback(String name, [double size = 30]) {
     const colors = [
       Color(0xFFFF9F0A),
       Color(0xFF5E5CE6),
@@ -599,17 +622,17 @@ class _ArticlePageState extends State<ArticlePage> {
     ];
     final c = colors[name.hashCode.abs() % colors.length];
     return Container(
-      width: 16,
-      height: 16,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: c.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(size * 0.3),
       ),
       child: Center(
         child: Text(
           name.isEmpty ? '·' : name.substring(0, 1),
           style: TextStyle(
-              fontSize: 9, fontWeight: FontWeight.w700, color: c),
+              fontSize: size * 0.42, fontWeight: FontWeight.w700, color: c),
         ),
       ),
     );
