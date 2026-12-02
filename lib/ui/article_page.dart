@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api.dart';
@@ -184,6 +185,8 @@ class _ArticlePageState extends State<ArticlePage> {
         return _steps(b);
       case 'img':
         return _img(b);
+      case 'svg':
+        return _svg(b);
       case 'tools':
         return _tools(b);
       default:
@@ -281,6 +284,31 @@ class _ArticlePageState extends State<ArticlePage> {
             Text((q['s'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10.5, color: T.tx3)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _svg(Map<String, dynamic> b) {
+    final x = (b['x'] ?? '').toString();
+    if (x.isEmpty) return const SizedBox.shrink();
+    final cap = (b['cap'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      decoration: BoxDecoration(
+        color: T.card2.withOpacity(0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          SvgPicture.string(x, fit: BoxFit.contain),
+          if (cap.isNotEmpty) ...[
+            const SizedBox(height: 7),
+            Text(cap,
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 10.5, color: T.tx3)),
           ],
         ],
