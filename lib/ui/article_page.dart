@@ -393,14 +393,58 @@ class _ArticlePageState extends State<ArticlePage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.download_rounded, size: 12, color: T.ac),
-                  const SizedBox(width: 4),
+                  _pillIcon(it),
+                  const SizedBox(width: 5),
                   Text(name, style: TextStyle(fontSize: 12, color: T.tx2)),
                 ],
               ),
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _pillIcon(Map it) {
+    final icon = (it['icon'] ?? '').toString();
+    final name = (it['name'] ?? '').toString();
+    if (icon.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.network(
+          'https://tkporl.github.io/mrhyfx/' + icon,
+          width: 16,
+          height: 16,
+          fit: BoxFit.cover,
+          errorBuilder: (c, u, e) => _pillFallback(name),
+        ),
+      );
+    }
+    return _pillFallback(name);
+  }
+
+  Widget _pillFallback(String name) {
+    const colors = [
+      Color(0xFFFF9F0A),
+      Color(0xFF5E5CE6),
+      Color(0xFF30D158),
+      Color(0xFFFF375F),
+      Color(0xFF64D2FF),
+    ];
+    final c = colors[name.hashCode.abs() % colors.length];
+    return Container(
+      width: 16,
+      height: 16,
+      decoration: BoxDecoration(
+        color: c.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Center(
+        child: Text(
+          name.isEmpty ? '·' : name.substring(0, 1),
+          style: TextStyle(
+              fontSize: 9, fontWeight: FontWeight.w700, color: c),
+        ),
       ),
     );
   }
@@ -443,7 +487,7 @@ class _ArticlePageState extends State<ArticlePage> {
                                     fontWeight: FontWeight.w600,
                                     color: T.tx)),
                             if ((items[i]['desc'] ?? '').toString().isNotEmpty) ...[
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 5),
                               Text((items[i]['desc'] ?? '').toString(),
                                   style: TextStyle(
                                       fontSize: 11.5, height: 1.4, color: T.tx3)),
@@ -456,25 +500,32 @@ class _ArticlePageState extends State<ArticlePage> {
                   if (((items[i]['btns'] as List?) ?? const [])
                       .whereType<Map>()
                       .isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 9, left: 49),
-                      child: Wrap(
-                        spacing: 7,
-                        runSpacing: 7,
-                        children: ((items[i]['btns'] as List?) ?? const [])
-                            .whereType<Map>()
-                            .map((x) => _toolBtn(x))
-                            .toList(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          alignment: WrapAlignment.end,
+                          children: ((items[i]['btns'] as List?) ?? const [])
+                              .whereType<Map>()
+                              .map((x) => _toolBtn(x))
+                              .toList(),
+                        ),
                       ),
                     )
                   else if ((items[i]['url'] ?? '').toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 9, left: 49),
-                      child: _toolBtn({
-                        'label': '打开',
-                        'url': (items[i]['url'] ?? '').toString(),
-                        'kind': 'main',
-                      }),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _toolBtn({
+                          'label': '打开',
+                          'url': (items[i]['url'] ?? '').toString(),
+                          'kind': 'main',
+                        }),
+                      ),
                     ),
                 ],
               ),
