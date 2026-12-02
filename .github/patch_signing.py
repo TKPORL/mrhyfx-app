@@ -14,16 +14,18 @@ if not os.path.exists(f):
 s = open(f, encoding='utf-8').read()
 
 if 'signingConfigs' not in s:
-    block = '''android {
-    signingConfigs {
+    block = '''signingConfigs {
         create("release") {
             storeFile = file("../release.jks")
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = System.getenv("KEY_ALIAS")
             keyPassword = System.getenv("KEY_PASSWORD")
         }
-    }'''
-    s = s.replace('android {', block, 1)
+    }
+
+    '''
+    # 插到 buildTypes 前：它一定在 android {} 内，避免插到文件顶部导致作用域不对
+    s = s.replace('buildTypes {', block + 'buildTypes {', 1)
 
 s = s.replace(
     'signingConfig = signingConfigs.getByName("debug")',
