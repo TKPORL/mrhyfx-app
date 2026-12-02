@@ -215,13 +215,18 @@ class _ArticlePageState extends State<ArticlePage> {
     }
   }
 
+  static const Map<String, String> _stepAlias = {
+    '手机怎么解压': '手机（安卓）怎么解压',
+  };
+
   void _scrollToStep(Map s) {
     GlobalKey? key;
     final n = (s['n'] ?? '').toString();
     if (n.isNotEmpty) {
       key = _anchors['badge:$n'];
     } else {
-      final t = (s['t'] ?? '').toString();
+      final t0 = (s['t'] ?? '').toString();
+      final t = _stepAlias[t0] ?? t0;
       for (final e in _anchors.entries) {
         if (!e.key.startsWith('h2:') && !e.key.startsWith('h3:')) continue;
         final label = e.key.split(':').skip(1).join(':');
