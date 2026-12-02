@@ -1,3 +1,15 @@
+class GameLink {
+  final String label;
+  final String url;
+  final String type;
+  const GameLink({required this.label, required this.url, this.type = ''});
+  factory GameLink.fromJson(Map j) => GameLink(
+        label: (j['label'] ?? '下载').toString(),
+        url: (j['url'] ?? '').toString(),
+        type: (j['type'] ?? '').toString(),
+      );
+}
+
 class Game {
   final int id;
   final String title;
@@ -8,6 +20,7 @@ class Game {
   final String intro;
   final String linkPc;
   final String linkMobile;
+  final List<GameLink> links;
   final String code;
   final List<String> shots;
   final String page;
@@ -25,6 +38,7 @@ class Game {
     this.intro = '',
     this.linkPc = '',
     this.linkMobile = '',
+    this.links = const [],
     this.code = '',
     this.shots = const [],
     this.page = '',
@@ -43,6 +57,11 @@ class Game {
         intro: (j['intro'] ?? '').toString(),
         linkPc: (j['linkPc'] ?? '').toString(),
         linkMobile: (j['linkMobile'] ?? '').toString(),
+        links: ((j['links'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => GameLink.fromJson(e))
+            .where((e) => e.url.isNotEmpty)
+            .toList(),
         code: (j['code'] ?? '').toString(),
         shots: ((j['shots'] as List?) ?? const []).map((e) => e.toString()).toList(),
         page: (j['page'] ?? '').toString(),
@@ -62,6 +81,11 @@ class Game {
         intro: (d['intro'] ?? intro).toString(),
         linkPc: (d['linkPc'] ?? '').toString(),
         linkMobile: (d['linkMobile'] ?? '').toString(),
+        links: ((d['links'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => GameLink.fromJson(e))
+            .where((e) => e.url.isNotEmpty)
+            .toList(),
         code: (d['code'] ?? code).toString(),
         shots: ((d['shots'] as List?) ?? const []).map((e) => e.toString()).toList(),
         page: page,

@@ -89,6 +89,70 @@ class _DetailPageState extends State<DetailPage> {
     if (!ok && mounted) Tip.show(context, '打开失败，链接可能已失效');
   }
 
+  /// 有多条下载链接时先让用户选（百度网盘 / UC网盘 / 安卓 / iOS …）
+  Future<void> _pickLink() async {
+    final links = g.links;
+    String url = '';
+    if (links.length <= 1) {
+      url = links.isNotEmpty
+          ? links.first.url
+          : (g.linkMobile.isNotEmpty ? g.linkMobile : g.linkPc);
+    } else {
+      final picked = await showModalBottomSheet<GameLink>(
+        context: context,
+        backgroundColor: T.card,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        builder: (c) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 12, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text('选择下载方式',
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: T.tx)),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(c),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(Icons.close_rounded, size: 20, color: T.tx3),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final l in links)
+                ListTile(
+                  title: Text(l.label,
+                      style: TextStyle(fontSize: 14, color: T.tx)),
+                  trailing: Icon(Icons.open_in_new_rounded,
+                      size: 16, color: T.tx3),
+                  onTap: () => Navigator.pop(c, l),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+      if (picked == null) return;
+      url = picked.url;
+    }
+    if (url.isEmpty) {
+      Tip.show(context, '这条记录没有下载链接');
+      return;
+    }
+    AppStats.track('download', target: '${g.id}');
+    await _open(url);
+  }
+
   @override
   Widget build(BuildContext context) {
     var related = GamesRepo.all
@@ -334,10 +398,7 @@ class _DetailPageState extends State<DetailPage> {
                       child: SizedBox(
                         height: 48,
                         child: FilledButton(
-                          onPressed: () {
-                            AppStats.track('download', target: '${g.id}');
-                            _open(g.linkMobile.isNotEmpty ? g.linkMobile : g.linkPc);
-                          },
+                          onPressed: _pickLink,
                           style: FilledButton.styleFrom(
                             backgroundColor: T.ac,
                             foregroundColor: Colors.black,

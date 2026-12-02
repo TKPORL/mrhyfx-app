@@ -378,15 +378,20 @@ class _ArticlePageState extends State<ArticlePage> {
           return GestureDetector(
             onTap: () => _openLink(url),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              padding: const EdgeInsets.fromLTRB(10, 6, 11, 6),
               decoration: BoxDecoration(
                 color: T.card,
                 borderRadius: BorderRadius.circular(99),
                 border: Border.all(color: T.line, width: 0.8),
               ),
-              child: Text(name,
-                  style: TextStyle(fontSize: 12, color: T.tx2)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.download_rounded, size: 12, color: T.ac),
+                  const SizedBox(width: 4),
+                  Text(name, style: TextStyle(fontSize: 12, color: T.tx2)),
+                ],
+              ),
             ),
           );
         }).toList(),
@@ -408,57 +413,119 @@ class _ArticlePageState extends State<ArticlePage> {
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++)
-            InkWell(
-              onTap: () => _openLink((items[i]['url'] ?? '').toString()),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                        color: T.line, width: i == 0 ? 0 : 0.6),
-                  ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: T.line, width: i == 0 ? 0 : 0.6),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text((items[i]['name'] ?? '').toString(),
-                              style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: T.tx)),
-                          if ((items[i]['desc'] ?? '')
-                              .toString()
-                              .isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Text((items[i]['desc'] ?? '').toString(),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _toolIcon(items[i]),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text((items[i]['name'] ?? '').toString(),
                                 style: TextStyle(
-                                    fontSize: 11.5, color: T.tx3)),
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: T.tx)),
+                            if ((items[i]['desc'] ?? '').toString().isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text((items[i]['desc'] ?? '').toString(),
+                                  style: TextStyle(
+                                      fontSize: 11.5, height: 1.4, color: T.tx3)),
+                            ],
                           ],
-                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (((items[i]['btns'] as List?) ?? const [])
+                      .whereType<Map>()
+                      .isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 9, left: 49),
+                      child: Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: ((items[i]['btns'] as List?) ?? const [])
+                            .whereType<Map>()
+                            .map((x) => _toolBtn(x))
+                            .toList(),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: T.ac.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text('打开',
-                          style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: T.ac)),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _toolIcon(Map it) {
+    final icon = (it['icon'] ?? '').toString();
+    final name = (it['name'] ?? '').toString();
+    final fallback = Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: T.card2,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Center(
+        child: Text(
+          name.isEmpty ? '·' : name.substring(0, 1),
+          style: TextStyle(
+              fontSize: 15, fontWeight: FontWeight.w700, color: T.tx3),
+        ),
+      ),
+    );
+    if (icon.isEmpty) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(
+        'https://tkporl.github.io/mrhyfx/' + icon,
+        width: 38,
+        height: 38,
+        fit: BoxFit.cover,
+        errorBuilder: (c, u, e) => fallback,
+      ),
+    );
+  }
+
+  Widget _toolBtn(Map b) {
+    final label = (b['label'] ?? '下载').toString();
+    final url = (b['url'] ?? '').toString();
+    final kind = (b['kind'] ?? 'main').toString();
+    final dead = kind == 'dead' || url.isEmpty;
+    Color bg = T.ac;
+    Color fg = Colors.black;
+    if (dead) {
+      bg = T.card2;
+      fg = T.tx3;
+    } else if (kind == 'alt') {
+      bg = const Color(0x1A2E8B57);
+      fg = const Color(0xFF2E8B57);
+    }
+    return GestureDetector(
+      onTap: dead ? null : () => _openLink(url),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(99),
+          border: dead ? Border.all(color: T.line, width: 0.8) : null,
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w600, color: fg)),
       ),
     );
   }
