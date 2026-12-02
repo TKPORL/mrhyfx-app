@@ -95,7 +95,8 @@ jobs:
         run: dart run flutter_launcher_icons
       - name: 读取版本
         id: ver
-        run: echo "version=$(grep -oP 'version: \K[0-9.]+' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(grep -oP 'version: \K[0-9.]+' pubspec.yaml)" >> "$GITHUB_OUTPUT"
 
       - run: flutter build apk --release --dart-define=APP_VERSION=${{ steps.ver.outputs.version }}
 
