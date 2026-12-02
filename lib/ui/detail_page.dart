@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/game.dart';
 import '../services/api.dart';
+import '../services/app_stats.dart';
 import '../services/games_repo.dart';
 import '../services/store.dart';
 import 'theme.dart';
@@ -28,6 +29,7 @@ class _DetailPageState extends State<DetailPage> {
   void initState() {
     super.initState();
     g = widget.game;
+    AppStats.track('view', target: '${g.id}');
     _loadDetail();
     Store.favs().then((v) {
       if (mounted) setState(() => _fav = v.contains(g.id));
@@ -332,7 +334,10 @@ class _DetailPageState extends State<DetailPage> {
                       child: SizedBox(
                         height: 48,
                         child: FilledButton(
-                          onPressed: () => _open(g.linkMobile.isNotEmpty ? g.linkMobile : g.linkPc),
+                          onPressed: () {
+                            AppStats.track('download', target: '${g.id}');
+                            _open(g.linkMobile.isNotEmpty ? g.linkMobile : g.linkPc);
+                          },
                           style: FilledButton.styleFrom(
                             backgroundColor: T.ac,
                             foregroundColor: Colors.black,

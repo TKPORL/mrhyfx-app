@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'services/app_stats.dart';
 import 'services/dim.dart';
 import 'services/theme_ctrl.dart';
 import 'ui/home_shell.dart';
@@ -7,6 +8,7 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ThemeCtrl.load();
+  AppStats.track('open');
   runApp(const TsinhoApp());
 }
 
