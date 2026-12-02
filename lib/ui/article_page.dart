@@ -180,11 +180,135 @@ class _ArticlePageState extends State<ArticlePage> {
         return _table(b);
       case 'pills':
         return _pills(b);
+      case 'steps':
+        return _steps(b);
+      case 'img':
+        return _img(b);
       case 'tools':
         return _tools(b);
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _steps(Map<String, dynamic> b) {
+    final steps = ((b['steps'] as List?) ?? const []).whereType<Map>().toList();
+    final quick = ((b['quick'] as List?) ?? const []).whereType<Map>().toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (steps.isNotEmpty)
+          for (var i = 0; i < steps.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  for (var j = i; j < i + 2 && j < steps.length; j++) ...[
+                    if (j > i) const SizedBox(width: 8),
+                    Expanded(child: _stepCard(steps[j])),
+                  ],
+                  if (i + 1 >= steps.length) const Spacer(),
+                ],
+              ),
+            ),
+        if (quick.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              for (var k = 0; k < quick.length; k++) ...[
+                if (k > 0) const SizedBox(width: 8),
+                Expanded(child: _quickCard(quick[k])),
+              ],
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _stepCard(Map s) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: T.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: T.line, width: 0.6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text((s['n'] ?? '').toString(),
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: T.ac)),
+          const SizedBox(height: 6),
+          Text((s['t'] ?? '').toString(),
+              style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: T.tx)),
+          if ((s['s'] ?? '').toString().isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text((s['s'] ?? '').toString(),
+                style: TextStyle(fontSize: 11, color: T.tx3)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _quickCard(Map q) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: T.card2.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text((q['t'] ?? '').toString(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: T.tx)),
+          if ((q['s'] ?? '').toString().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text((q['s'] ?? '').toString(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10.5, color: T.tx3)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _img(Map<String, dynamic> b) {
+    final src = (b['src'] ?? '').toString();
+    if (src.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.network(
+          'https://tkporl.github.io/mrhyfx/' + src,
+          fit: BoxFit.cover,
+          errorBuilder: (c, u, e) => Container(
+            height: 120,
+            color: T.card2,
+            child: Center(
+              child: Text('图片加载失败',
+                  style: TextStyle(fontSize: 12, color: T.tx3)),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _h2(String text, String badge) {
