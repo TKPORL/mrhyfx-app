@@ -19,6 +19,7 @@ class ArticlePage extends StatefulWidget {
 
 class _ArticlePageState extends State<ArticlePage> {
   List<Map<String, dynamic>> _blocks = [];
+  final Map<String, GlobalKey> _anchors = {};
   String _title = '';
   bool _loading = true;
   String? _err;
@@ -147,10 +148,18 @@ class _ArticlePageState extends State<ArticlePage> {
   Widget _buildBlock(Map<String, dynamic> b) {
     final t = (b['t'] ?? '').toString();
     switch (t) {
-      case 'h2':
-        return _h2((b['x'] ?? '').toString(), (b['badge'] ?? '').toString());
-      case 'h3':
-        return _h3((b['x'] ?? '').toString());
+      case 'h2': {
+        final x = (b['x'] ?? '').toString();
+        final badge = (b['badge'] ?? '').toString();
+        final k = _anchors.putIfAbsent('h2:$x', () => GlobalKey());
+        if (badge.isNotEmpty) _anchors['badge:$badge'] = k;
+        return KeyedSubtree(key: k, child: _h2(x, badge));
+      }
+      case 'h3': {
+        final x = (b['x'] ?? '').toString();
+        final k = _anchors.putIfAbsent('h3:$x', () => GlobalKey());
+        return KeyedSubtree(key: k, child: _h3(x));
+      }
       case 'p':
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -194,6 +203,33 @@ class _ArticlePageState extends State<ArticlePage> {
     }
   }
 
+  void _scrollToStep(Map s) {
+    GlobalKey? key;
+    final n = (s['n'] ?? '').toString();
+    if (n.isNotEmpty) {
+      key = _anchors['badge:$n'];
+    } else {
+      final t = (s['t'] ?? '').toString();
+      for (final e in _anchors.entries) {
+        if (!e.key.startsWith('h2:') && !e.key.startsWith('h3:')) continue;
+        final label = e.key.split(':').skip(1).join(':');
+        if (label.contains(t) || t.contains(label)) {
+          key = e.value;
+          break;
+        }
+      }
+    }
+    final ctx = key?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.04,
+      );
+    }
+  }
+
   Widget _steps(Map<String, dynamic> b) {
     final steps = ((b['steps'] as List?) ?? const []).whereType<Map>().toList();
     final quick = ((b['quick'] as List?) ?? const []).whereType<Map>().toList();
@@ -208,7 +244,10 @@ class _ArticlePageState extends State<ArticlePage> {
                 children: [
                   for (var j = i; j < i + 2 && j < steps.length; j++) ...[
                     if (j > i) const SizedBox(width: 8),
-                    Expanded(child: _stepCard(steps[j])),
+                    Expanded(
+                      child: _stepCard(
+                          steps[j], () => _scrollToStep(steps[j])),
+                    ),
                   ],
                   if (i + 1 >= steps.length) const Spacer(),
                 ],
@@ -220,7 +259,10 @@ class _ArticlePageState extends State<ArticlePage> {
             children: [
               for (var k = 0; k < quick.length; k++) ...[
                 if (k > 0) const SizedBox(width: 8),
-                Expanded(child: _quickCard(quick[k])),
+                Expanded(
+                  child: _quickCard(
+                      quick[k], () => _scrollToStep(quick[k])),
+                ),
               ],
             ],
           ),
@@ -230,63 +272,71 @@ class _ArticlePageState extends State<ArticlePage> {
     );
   }
 
-  Widget _stepCard(Map s) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: T.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: T.line, width: 0.6),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text((s['n'] ?? '').toString(),
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: T.ac)),
-          const SizedBox(height: 6),
-          Text((s['t'] ?? '').toString(),
-              style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: T.tx)),
-          if ((s['s'] ?? '').toString().isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text((s['s'] ?? '').toString(),
-                style: TextStyle(fontSize: 11, color: T.tx3)),
+  Widget _stepCard(Map s, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: T.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: T.line, width: 0.6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text((s['n'] ?? '').toString(),
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: T.ac)),
+            const SizedBox(height: 6),
+            Text((s['t'] ?? '').toString(),
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: T.tx)),
+            if ((s['s'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text((s['s'] ?? '').toString(),
+                  style: TextStyle(fontSize: 11, color: T.tx3)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _quickCard(Map q) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: T.card2.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text((q['t'] ?? '').toString(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: T.tx)),
-          if ((q['s'] ?? '').toString().isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text((q['s'] ?? '').toString(),
+  Widget _quickCard(Map q, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: T.card2.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text((q['t'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10.5, color: T.tx3)),
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: T.tx)),
+            if ((q['s'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text((q['s'] ?? '').toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: T.tx3)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -664,92 +714,45 @@ class _ArticlePageState extends State<ArticlePage> {
     if (btns.isEmpty && url.isNotEmpty) {
       btns.add({'label': '打开', 'url': url, 'kind': 'main'});
     }
-    final one = btns.length == 1;
     final name = (it['name'] ?? '').toString();
     final desc = (it['desc'] ?? '').toString();
     return Container(
-      padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
+      padding: const EdgeInsets.fromLTRB(13, 10, 12, 10),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(color: T.line, width: first ? 0 : 0.6),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              _toolIcon(it),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name,
-                        style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: T.tx)),
-                    if (desc.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(desc,
-                          style: TextStyle(
-                              fontSize: 11.5, height: 1.4, color: T.tx3)),
-                    ],
-                  ],
-                ),
-              ),
-              if (one) ...[
-                const SizedBox(width: 8),
-                _toolBtn(btns.first),
+          _toolIcon(it),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: T.tx)),
+                if (desc.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(desc,
+                      style: TextStyle(
+                          fontSize: 11, height: 1.4, color: T.tx3)),
+                ],
               ],
-            ],
-          ),
-          if (!one)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  alignment: WrapAlignment.end,
-                  children: btns.map((x) => _toolBtn(x)).toList(),
-                ),
-              ),
             ),
+          ),
+          const SizedBox(width: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            alignment: WrapAlignment.end,
+            children: btns.map((x) => _toolBtn(x)).toList(),
+          ),
         ],
-      ),
-    );
-  }
-
-  Widget _toolIcon(Map it) {
-    final icon = (it['icon'] ?? '').toString();
-    final name = (it['name'] ?? '').toString();
-    final fallback = Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: T.card2,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Center(
-        child: Text(
-          name.isEmpty ? '·' : name.substring(0, 1),
-          style: TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w700, color: T.tx3),
-        ),
-      ),
-    );
-    if (icon.isEmpty) return fallback;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.network(
-        'https://tkporl.github.io/mrhyfx/' + icon,
-        width: 38,
-        height: 38,
-        fit: BoxFit.cover,
-        errorBuilder: (c, u, e) => fallback,
       ),
     );
   }
@@ -771,7 +774,7 @@ class _ArticlePageState extends State<ArticlePage> {
     return GestureDetector(
       onTap: dead ? null : () => _openLink(url),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(99),
@@ -779,7 +782,7 @@ class _ArticlePageState extends State<ArticlePage> {
         ),
         child: Text(label,
             style: TextStyle(
-                fontSize: 11.5, fontWeight: FontWeight.w600, color: fg)),
+                fontSize: 10.5, fontWeight: FontWeight.w600, color: fg)),
       ),
     );
   }

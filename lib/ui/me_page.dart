@@ -399,6 +399,75 @@ class _MePageState extends State<MePage> {
       );
 
   Future<void> _clearCache() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => Dialog(
+        backgroundColor: T.card,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 90),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('清除本地数据？',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: T.tx)),
+              const SizedBox(height: 8),
+              Text('会清掉收藏和最近浏览记录，图片缓存也会重新下载；这个操作不能撤销。',
+                  style:
+                      TextStyle(fontSize: 12.5, height: 1.6, color: T.tx2)),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(c, false),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: T.line, width: 0.8),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Text('再想想',
+                              style: TextStyle(
+                                  fontSize: 13.5, color: T.tx2)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(c, true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF375F).withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Text('确认清除',
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFFF375F))),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
     Tip.show(context, '正在清除…');
     await Store.clearAll();
     await Cache.clear();
