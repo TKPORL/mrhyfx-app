@@ -72,7 +72,7 @@ class TsinhoApp extends StatelessWidget {
         valueListenable: ThemeCtrl.mode,
         builder: (c, m, _) {
           T.light = Theme.of(c).brightness == Brightness.light;
-          return const HomeShell();
+          return HomeShell(key: ValueKey(m));
         },
       ),
       ),

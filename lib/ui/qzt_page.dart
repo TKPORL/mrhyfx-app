@@ -65,7 +65,7 @@ class _QztPageState extends State<QztPage> {
                       GestureDetector(
                         onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                                builder: (_) => const CommentsPage())),
+                                builder: (_) => const CommentsPage(autoFocus: true))),
                         child: Container(
                           width: double.infinity,
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -79,7 +79,7 @@ class _QztPageState extends State<QztPage> {
                               Icon(Icons.edit_note_rounded, size: 17, color: T.ac),
                               SizedBox(width: 9),
                               Expanded(
-                                child: Text('想求游戏？到留言板留言',
+                                child: Text('求游戏？点我留言',
                                     style: TextStyle(fontSize: 13, color: T.tx2)),
                               ),
                               Icon(Icons.chevron_right_rounded, size: 17, color: T.ac),

@@ -8,7 +8,8 @@ import 'tip.dart';
 /// 留言板：求助帖评论区，与网页 qzt.html 的评论区共用同一份数据。
 /// 楼层规则与网页一致：顶层按置顶 + 最新活动倒序，回复按时间正序挂在父评论下面。
 class CommentsPage extends StatefulWidget {
-  const CommentsPage({super.key});
+  final bool autoFocus;
+  const CommentsPage({super.key, this.autoFocus = false});
   @override
   State<CommentsPage> createState() => _CommentsPageState();
 }
@@ -48,6 +49,11 @@ class _CommentsPageState extends State<CommentsPage> {
     _sc.addListener(_onScroll);
     _restoreIdentity();
     _load(reset: true);
+    if (widget.autoFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _textFocus.requestFocus();
+      });
+    }
   }
 
   @override

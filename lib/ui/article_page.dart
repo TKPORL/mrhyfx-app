@@ -293,17 +293,31 @@ class _ArticlePageState extends State<ArticlePage> {
     if (src.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          'https://tkporl.github.io/mrhyfx/' + src,
-          fit: BoxFit.cover,
-          errorBuilder: (c, u, e) => Container(
-            height: 120,
-            color: T.card2,
-            child: Center(
-              child: Text('图片加载失败',
-                  style: TextStyle(fontSize: 12, color: T.tx3)),
+      child: GestureDetector(
+        onTap: () => showDialog(
+          context: context,
+          builder: (_) => Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.all(12),
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 4,
+              child: Image.network('https://tkporl.github.io/mrhyfx/' + src),
+            ),
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(
+            'https://tkporl.github.io/mrhyfx/' + src,
+            fit: BoxFit.cover,
+            errorBuilder: (c, u, e) => Container(
+              height: 120,
+              color: T.card2,
+              child: Center(
+                child: Text('图片加载失败',
+                    style: TextStyle(fontSize: 12, color: T.tx3)),
+              ),
             ),
           ),
         ),
@@ -587,71 +601,70 @@ class _ArticlePageState extends State<ArticlePage> {
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++)
-            Container(
-              padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: T.line, width: i == 0 ? 0 : 0.6),
+            _toolRow(items[i], i == 0),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolRow(Map it, bool first) {
+    final btns = ((it['btns'] as List?) ?? const []).whereType<Map>().toList();
+    final url = (it['url'] ?? '').toString();
+    if (btns.isEmpty && url.isNotEmpty) {
+      btns.add({'label': '打开', 'url': url, 'kind': 'main'});
+    }
+    final one = btns.length == 1;
+    final name = (it['name'] ?? '').toString();
+    final desc = (it['desc'] ?? '').toString();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 11, 12, 11),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: T.line, width: first ? 0 : 0.6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _toolIcon(it),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name,
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: T.tx)),
+                    if (desc.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(desc,
+                          style: TextStyle(
+                              fontSize: 11.5, height: 1.4, color: T.tx3)),
+                    ],
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _toolIcon(items[i]),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text((items[i]['name'] ?? '').toString(),
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: T.tx)),
-                            if ((items[i]['desc'] ?? '').toString().isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              Text((items[i]['desc'] ?? '').toString(),
-                                  style: TextStyle(
-                                      fontSize: 11.5, height: 1.4, color: T.tx3)),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (((items[i]['btns'] as List?) ?? const [])
-                      .whereType<Map>()
-                      .isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Wrap(
-                          spacing: 7,
-                          runSpacing: 7,
-                          alignment: WrapAlignment.end,
-                          children: ((items[i]['btns'] as List?) ?? const [])
-                              .whereType<Map>()
-                              .map((x) => _toolBtn(x))
-                              .toList(),
-                        ),
-                      ),
-                    )
-                  else if ((items[i]['url'] ?? '').toString().isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: _toolBtn({
-                          'label': '打开',
-                          'url': (items[i]['url'] ?? '').toString(),
-                          'kind': 'main',
-                        }),
-                      ),
-                    ),
-                ],
+              if (one) ...[
+                const SizedBox(width: 8),
+                _toolBtn(btns.first),
+              ],
+            ],
+          ),
+          if (!one)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  alignment: WrapAlignment.end,
+                  children: btns.map((x) => _toolBtn(x)).toList(),
+                ),
               ),
             ),
         ],
