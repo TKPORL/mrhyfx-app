@@ -7,6 +7,7 @@ import 'detail_page.dart';
 import 'me_page.dart';
 import '../services/tab_tick.dart';
 import 'theme.dart';
+import 'update_check.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -23,6 +24,9 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     Store.favs().then((v) {
       if (mounted) setState(() => _favs = v);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateCheck.run(context);
     });
   }
 

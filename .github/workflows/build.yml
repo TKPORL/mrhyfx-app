@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -90,9 +93,22 @@ jobs:
       # 应用图标：android/ 由 CI 现场生成，所以图标也必须在这里生成
       - name: 生成应用图标
         run: dart run flutter_launcher_icons
-      - run: flutter build apk --release
+      - name: 读取版本
+        id: ver
+        run: echo "version=$(grep -oP 'version: \K[0-9.]+' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+
+      - run: flutter build apk --release --dart-define=APP_VERSION=${{ steps.ver.outputs.version }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: tsinho-gamebox-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # 固定下载地址：https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk
+      - name: 挂到 Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}-${{ github.run_number }}
+          name: v${{ steps.ver.outputs.version }} build ${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
