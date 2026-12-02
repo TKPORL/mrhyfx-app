@@ -43,7 +43,8 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 ## 页面与弹窗（2026-11-30）
 
 - 公告：`showAnnouncements` 改居中 `Dialog`（原底部弹层），首页铃铛与「我的 → 公告」共用同一实现。
-- 站内页面：`lib/ui/web_page.dart` 用 `webview_flutter` 在 APP 内打开 `tkporl.github.io` 的页面（指南/工具/不限速），非本站链接仍走系统浏览器。
+- 站内页面：`lib/ui/web_page.dart` 用 `webview_flutter` 打开 `tkporl.github.io` 的页面（公告里的站内链接仍走这里），非本站链接仍走系统浏览器。
+- 原生文章：`lib/ui/article_page.dart` 读网站生成的 `app-articles.json`（指南 / 工具 / 下载三篇），「我的」在最近浏览下面三个入口，不再跳网页。块类型 `p/h2/h3/ul/tip/faq/table/pills/tools`，文本支持 `**粗体**` 与 `[文字](网址)`。
 - 最近浏览：`lib/ui/history_page.dart` 独立页，替代 `me_page` 的底部弹窗。
 - 详情介绍：数据到达时用 `AnimatedSize + AnimatedSwitcher` 淡入展开，不再瞬间出现。
 - 新依赖：`webview_flutter: ^4.8.0`。

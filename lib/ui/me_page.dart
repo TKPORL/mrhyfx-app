@@ -11,6 +11,7 @@ import '../services/tab_tick.dart';
 import '../services/theme_ctrl.dart';
 import 'about_page.dart';
 import 'announce.dart';
+import 'article_page.dart';
 import 'detail_page.dart';
 import 'favorites_page.dart';
 import 'history_page.dart';
@@ -136,6 +137,18 @@ class _MePageState extends State<MePage> {
                   }),
               _row(Icons.history, Color(0xFF5E5CE6), '最近浏览',
                   value: _recentCount > 0 ? '$_recentCount 款' : '暂无', onTap: _showRecent),
+            ]),
+            SizedBox(height: 14),
+            _group([
+              _row(Icons.menu_book_outlined, Color(0xFFFF9F0A), '新手指南',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const ArticlePage(kind: 'guide')))),
+              _row(Icons.handyman_outlined, Color(0xFF30D158), '游戏工具',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const ArticlePage(kind: 'tools')))),
+              _row(Icons.speed_rounded, Color(0xFF5E5CE6), '网盘不限速',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const ArticlePage(kind: 'download')))),
             ]),
             SizedBox(height: 14),
             _group([
