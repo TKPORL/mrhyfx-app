@@ -50,6 +50,19 @@ class _ArticlePageState extends State<ArticlePage> {
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
       if (!mounted) return;
+      _anchors.clear();
+      for (final b in list) {
+        final t = (b['t'] ?? '').toString();
+        if (t == 'h2') {
+          final x = (b['x'] ?? '').toString();
+          final badge = (b['badge'] ?? '').toString();
+          final k = GlobalKey();
+          _anchors['h2:$x'] = k;
+          if (badge.isNotEmpty) _anchors['badge:$badge'] = k;
+        } else if (t == 'h3') {
+          _anchors['h3:${b['x']}'] = GlobalKey();
+        }
+      }
       setState(() {
         _title = (art['title'] ?? '').toString();
         _blocks = list;
@@ -138,10 +151,9 @@ class _ArticlePageState extends State<ArticlePage> {
         ),
       );
     }
-    return ListView.builder(
+    return ListView(
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 40),
-      itemCount: _blocks.length,
-      itemBuilder: (c, i) => _buildBlock(_blocks[i]),
+      children: _blocks.map(_buildBlock).toList(),
     );
   }
 
