@@ -757,6 +757,37 @@ class _ArticlePageState extends State<ArticlePage> {
     );
   }
 
+  Widget _toolIcon(Map it) {
+    final icon = (it['icon'] ?? '').toString();
+    final name = (it['name'] ?? '').toString();
+    final fallback = Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: T.card2,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Center(
+        child: Text(
+          name.isEmpty ? '·' : name.substring(0, 1),
+          style: TextStyle(
+              fontSize: 15, fontWeight: FontWeight.w700, color: T.tx3),
+        ),
+      ),
+    );
+    if (icon.isEmpty) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(
+        'https://tkporl.github.io/mrhyfx/' + icon,
+        width: 38,
+        height: 38,
+        fit: BoxFit.cover,
+        errorBuilder: (c, u, e) => fallback,
+      ),
+    );
+  }
+
   Widget _toolBtn(Map b) {
     final label = (b['label'] ?? '下载').toString();
     final url = (b['url'] ?? '').toString();
