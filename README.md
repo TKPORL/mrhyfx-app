@@ -45,6 +45,8 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 - 公告：`showAnnouncements` 改居中 `Dialog`（原底部弹层），首页铃铛与「我的 → 公告」共用同一实现。
 - 站内页面：`lib/ui/web_page.dart` 用 `webview_flutter` 打开 `tkporl.github.io` 的页面（公告里的站内链接仍走这里），非本站链接仍走系统浏览器。
 - 原生文章：`lib/ui/article_page.dart` 读网站生成的 `app-articles.json`（指南 / 工具 / 下载三篇），「我的」在最近浏览下面三个入口，不再跳网页。块类型 `p/h2/h3/ul/tip/faq/table/pills/tools`，文本支持 `**粗体**` 与 `[文字](网址)`。
+- 工具/下载卡：`tools` 块每项带 `icon`、`desc`、`btns`（`main` 橙 / `alt` 绿 / `dead` 灰不可点），与网页一致的「立刻下载 / 安卓版 / iOS 版 / 链接已失效」；下载页同款。
+- 详情下载：`Game.links` 有多条时，`_pickLink()` 弹「选择下载方式」面板；只有一条直接打开。
 - 最近浏览：`lib/ui/history_page.dart` 独立页，替代 `me_page` 的底部弹窗。
 - 详情介绍：数据到达时用 `AnimatedSize + AnimatedSwitcher` 淡入展开，不再瞬间出现。
 - 新依赖：`webview_flutter: ^4.8.0`。
