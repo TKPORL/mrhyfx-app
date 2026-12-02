@@ -13,7 +13,7 @@ if not os.path.exists(f):
 
 s = open(f, encoding='utf-8').read()
 
-if 'signingConfigs' not in s:
+if 'create("release")' not in s:
     block = '''signingConfigs {
         create("release") {
             storeFile = file("../release.jks")
