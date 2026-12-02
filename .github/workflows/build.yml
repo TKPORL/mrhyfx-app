@@ -32,6 +32,31 @@ jobs:
       - name: 生成 Android 工程
         run: flutter create --platforms=android --org com.tsinho --project-name tsinho_gamebox .
 
+      # Maven Central 在 Actions 共享出口经常 429（Too Many Requests），
+      # 给生成的 Gradle 工程加阿里云镜像，避开限流
+      - name: 换 Gradle 镜像
+        run: |
+          python3 - <<'PYEOF'
+          import re, os
+          mirror = (
+              'maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }\n        '
+              'maven { url = uri("https://maven.aliyun.com/repository/google") }\n        '
+              'maven { url = uri("https://maven.aliyun.com/repository/public") }\n        '
+          )
+          for f in ('android/settings.gradle.kts', 'android/build.gradle.kts'):
+              if not os.path.exists(f):
+                  continue
+              s = open(f, encoding='utf-8').read()
+              if 'maven.aliyun.com' in s:
+                  print('skip', f)
+                  continue
+              s2 = re.sub(r'(repositories\s*\{)', r'\1\n        ' + mirror, s)
+              open(f, 'w', encoding='utf-8').write(s2)
+              print('patched', f, 'mirrors:', s2.count('maven.aliyun.com'))
+          PYEOF
+          grep -n "aliyun" android/settings.gradle.kts | head -5 || true
+
+
       - name: 补清单（联网权限 + 应用名）
         run: |
           M=android/app/src/main/AndroidManifest.xml
