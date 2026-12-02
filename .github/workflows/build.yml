@@ -35,6 +35,19 @@ jobs:
       - name: 生成 Android 工程
         run: flutter create --platforms=android --org com.tsinho --project-name tsinho_gamebox .
 
+      # 正式签名：Secrets 里存 base64 keystore，构建时解码并替换模板里的 debug 签名
+      - name: 写入正式签名
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "缺少 KEYSTORE_BASE64 机密"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+          python3 .github/patch_signing.py
+
       # Maven Central 在 Actions 共享出口经常 429（Too Many Requests），
       # 给生成的 Gradle 工程加阿里云镜像，避开限流
       - name: 换 Gradle 镜像
@@ -104,6 +117,16 @@ jobs:
           echo "code=$C" >> "$GITHUB_OUTPUT"
 
       - run: flutter build apk --release --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} --dart-define=APP_VERSION_CODE=${{ steps.ver.outputs.code }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: 校验签名
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | head -4
 
       - uses: actions/upload-artifact@v4
         with:
