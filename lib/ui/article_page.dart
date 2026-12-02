@@ -39,11 +39,7 @@ class _ArticlePageState extends State<ArticlePage> {
       _err = null;
     });
     try {
-      final data = await Api.cachedRawJson(
-        Api.repo,
-        'app-articles.json',
-        ttl: const Duration(hours: 6),
-      );
+      final data = await Api.rawJson(Api.repo, 'app-articles.json');
       final arts = data is Map ? data['articles'] : null;
       final art = arts is Map ? arts[widget.kind] : null;
       if (art is! Map) throw Exception('内容还没生成');
@@ -67,7 +63,7 @@ class _ArticlePageState extends State<ArticlePage> {
   }
 
   Future<void> _openLink(String url) async {
-    if (url.isEmpty || url == '#') return;
+    if (url.isEmpty || url.startsWith('#')) return;
     final abs = url.startsWith('http')
         ? url
         : 'https://tkporl.github.io/mrhyfx/${url.replaceFirst(RegExp(r'^/'), '')}';
@@ -192,36 +188,46 @@ class _ArticlePageState extends State<ArticlePage> {
   }
 
   Widget _h2(String text, String badge) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (badge.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: T.ac.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(6),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: Container(height: 0.6, color: T.line),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (badge.isNotEmpty) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: T.ac.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(badge,
+                      style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: T.ac)),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(text,
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: T.tx,
+                        letterSpacing: -0.3)),
               ),
-              child: Text(badge,
-                  style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: T.ac)),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Text(text,
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: T.tx,
-                    letterSpacing: -0.3)),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -460,6 +466,15 @@ class _ArticlePageState extends State<ArticlePage> {
                             .map((x) => _toolBtn(x))
                             .toList(),
                       ),
+                    )
+                  else if ((items[i]['url'] ?? '').toString().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 9, left: 49),
+                      child: _toolBtn({
+                        'label': '打开',
+                        'url': (items[i]['url'] ?? '').toString(),
+                        'kind': 'main',
+                      }),
                     ),
                 ],
               ),
