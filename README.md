@@ -53,11 +53,12 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 
 ## 更新检查（2026-12-02）
 
-- 启动后拉 `version.json`（本仓库根目录）：`{version, notes[], apk, force}`，与 `kAppVersion` 做语义比较。
-- `kAppVersion` 由 CI `--dart-define=APP_VERSION=<pubspec version>` 注入；本地默认 `1.0.0`。
-- 有新版本弹 `lib/ui/update_check.dart` 的对话框：`force=true` 不可关闭、只留「立即下载」。
-- APK 由 `build.yml` 挂到 GitHub Release，固定地址：`https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk`。
-- 发布流程：改 `pubspec.yaml` 的 `version:` → push → Actions 出包并建 Release → 后台「APP 管理 → 版本更新」填版本号与该固定链接、说明、是否强制 → 保存。
+- 启动后拉 `version.json`（本仓库根目录），字段：`{version, minVersionCode, forceUpdate, apk, updateUrls[], updateMsg, notes[], updated}`。
+- 判定：`forceUpdate && minVersionCode > kAppVersionCode` → 不可关闭强更；否则 `version` 更高 → 可关闭提示。
+- `kAppVersion` / `kAppVersionCode` 由 CI 从 `pubspec.yaml` 的 `version: x.y.z+N` 注入（`+N` 即整数版本号）。
+- 下载：`apk` 与 `updateUrls` 合并去重，逐条 Range 探测（单条 3 秒、判 `text/html`），全挂回退第一条。
+- APK 固定地址：`https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk`。
+- 发布：`pubspec.yaml` 的 `version` 里 `+N` 加 1 → push → Actions 出包并建 Release → 后台「APP 管理 → 版本更新」填版本号、强更线、APK 地址、备用源、提示文案、是否强制 → 保存。
 
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
