@@ -60,6 +60,12 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 - APK 固定地址：`https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk`。
 - 发布：`pubspec.yaml` 的 `version` 里 `+N` 加 1 → push → Actions 出包并建 Release → 后台「APP 管理 → 版本更新」填版本号、强更线、APK 地址、备用源、提示文案、是否强制 → 保存。
 
+## 发版纪律（2026-12-03 定）
+
+- **改一次代码就 +1 版本号**（pubspec 的 `+N`），同一个版本号不重复发；发版之后不再往同版本里塞改动。
+- 改动先攒着，等站长说「发版」再统一升版本、构建、写 `version.json`；避免「发一次、改一点、再发一次」。
+- 每次发版只让用户装一次：升版本 → 构建 → 改 `version.json` 的 `version` / `minVersionCode` / `notes` → 推送。
+
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
 所以在本地提交时 **绝对不要用 `git add -A` / `git add .`**——它会把「远端有、本地没有」的三份配置当成删除提交，导致后台数据凭空消失（2026-11-24 踩过，`e895ad7` 删掉了 announcements.json）。

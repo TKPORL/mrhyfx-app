@@ -1,15 +1,15 @@
 {
-  "version": "1.0.1",
-  "minVersionCode": 2,
+  "version": "1.0.2",
+  "minVersionCode": 3,
   "forceUpdate": true,
   "apk": "https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk",
   "updateUrls": [],
   "updateMsg": "当前版本过旧，请更新后继续使用。",
   "notes": [
-    "新增启动更新检查，旧版会收到强更提示",
-    "指南 / 游戏工具 / 网盘不限速改为 APP 原生页面",
-    "详情页支持多条下载链接",
-    "修复浅色主题底部栏不跟随"
+    "工具按钮与名称同一行，清除缓存加确认",
+    "新增「功能」「常见问题」页面",
+    "新增官网下载页 index.html",
+    "指南工具名只留产品名"
   ],
-  "updated": "2026-12-02"
+  "updated": "2026-12-03"
 }

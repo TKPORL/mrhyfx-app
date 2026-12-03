@@ -54,7 +54,10 @@ a{color:inherit}
 .marquee .track{display:flex; gap:12px; width:max-content; animation:slide 42s linear infinite}
 @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.marquee .track{animation:none}}
-.shot{flex:0 0 214px; border-radius:20px; overflow:hidden; border:1px solid var(--line); background:#000; box-shadow:0 10px 26px rgba(0,0,0,.10)}
+.shot{flex:0 0 214px; position:relative; border-radius:20px; overflow:hidden; border:1px solid var(--line); background:#000; box-shadow:0 10px 26px rgba(0,0,0,.10)}
+.shot .cap{position:absolute; top:9px; left:9px; z-index:2; padding:3px 9px; border-radius:99px; font-size:11px;
+  color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px)}
+.shot img{display:block; width:100%; height:auto}
 
 section{margin-top:64px}
 .sh{font-size:22px; font-weight:800; letter-spacing:-.6px; text-align:center}
@@ -72,6 +75,7 @@ section{margin-top:64px}
 .steps ol{margin-left:18px; font-size:13px; line-height:2.15; color:var(--tx2)}
 .steps b{color:var(--tx)}
 
+.log{margin:0 0 0 18px; color:var(--tx2); font-size:12.5px; line-height:2.05}
 .links{margin-top:26px; display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
 .lk{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px;
   border:1px solid var(--line); border-radius:11px; background:var(--card); text-decoration:none}
@@ -150,6 +154,13 @@ footer{margin-top:64px; padding:22px 0 38px; border-top:1px solid var(--line);
   </section>
 
   <section>
+    <h2 class="sh">本版更新</h2>
+    <div class="steps">
+      <ul class="log" id="log"><li>读取中…</li></ul>
+    </div>
+  </section>
+
+  <section>
     <h2 class="sh">群与联系方式</h2>
     <div class="links" id="links"><div class="lk"><b>读取中…</b><span></span></div></div>
   </section>
@@ -165,7 +176,14 @@ footer{margin-top:64px; padding:22px 0 38px; border-top:1px solid var(--line);
   var verEl = document.getElementById('ver');
   fetch('version.json?cb=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (v) { if (v && v.version) verEl.textContent = 'v' + v.version; })
+    .then(function (v) {
+      if (v && v.version) verEl.textContent = 'v' + v.version;
+      var ul = document.getElementById('log');
+      var notes = (v && v.notes) || [];
+      if (ul) ul.innerHTML = notes.length
+        ? notes.map(function (n) { return '<li>' + String(n) + '</li>'; }).join('')
+        : '<li>每天更新游戏库</li><li>详情页支持多条下载链接</li><li>指南与工具站内查看</li>';
+    })
     .catch(function () {});
 
   var box = document.getElementById('links');
