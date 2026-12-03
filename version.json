@@ -4,7 +4,7 @@
   "forceUpdate": true,
   "apk": "https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk",
   "updateUrls": [],
-  "updateMsg": "当前版本过旧，请更新后继续使用。",
+  "updateMsg": "当前版本过旧，请更新后继续使用。国内网络建议先开加速工具再下载，速度更稳。",
   "notes": [
     "工具按钮与名称同一行，清除缓存加确认",
     "新增「功能」「常见问题」页面",
