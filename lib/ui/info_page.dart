@@ -28,7 +28,7 @@ class InfoPage extends StatelessWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 6, 18, 40),
-        children: _isFaq ? _faq(context) : _features(),
+        children: [_isFaq ? _faq(context) : _features()],
       ),
     );
   }
