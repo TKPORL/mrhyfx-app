@@ -40,6 +40,8 @@ Flutter 安卓 APP + 一个 GitHub Pages 官网下载页，数据来自黄油站
 
 ## 3. 更新机制（重点）
 
+**当前版本**：1.0.3（versionCode 4），2026-12-03 发布；下载走站长给的百度网盘分享链接（每版替换，见 `version.json.apk`）。
+
 `version.json` 字段：
 
 ```json
