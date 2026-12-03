@@ -47,7 +47,7 @@ Flutter 安卓 APP + 一个 GitHub Pages 官网下载页，数据来自黄油站
   "version": "1.0.3",
   "minVersionCode": 4,
   "forceUpdate": true,
-  "apk": "https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk",
+  "apk": "https://pan.baidu.com/s/1-zucttPhvO8-QmK_scDPgA?pwd=839m",
   "updateUrls": [],
   "updateMsg": "…",
   "notes": ["…"],

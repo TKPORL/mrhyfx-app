@@ -59,7 +59,7 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 - 判定：`forceUpdate && minVersionCode > kAppVersionCode` → 不可关闭强更；否则 `version` 更高 → 可关闭提示。
 - `kAppVersion` / `kAppVersionCode` 由 CI 从 `pubspec.yaml` 的 `version: x.y.z+N` 注入（`+N` 即整数版本号）。
 - 下载：`apk` 与 `updateUrls` 合并去重，逐条 Range 探测（单条 3 秒、判 `text/html`），全挂回退第一条。
-- APK 固定地址：`https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk`。
+- 下载地址：百度网盘分享链接（每版由站长提供；换版要同步 `version.json`、`index.html`、站点 `assets/js/app-card.js`、`scripts/gen.js` 的公告按钮）。
 - 发布：`pubspec.yaml` 的 `version` 里 `+N` 加 1 → push → Actions 出包并建 Release → 后台「APP 管理 → 版本更新」填版本号、强更线、APK 地址、备用源、提示文案、是否强制 → 保存。
 
 ## 发版纪律（2026-12-03 定）
