@@ -63,9 +63,10 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 ## 发版纪律（2026-12-03 定）
 
 - **改一次代码就 +1 版本号**（pubspec 的 `+N`），同一个版本号不重复发；发版之后不再往同版本里塞改动。
-- **`version.json` 必须和 pubspec 同一次提交里一起升**：`version` = 新版本名，`minVersionCode` = 新的 `+N`；漏改就会出现「关于页显示旧版本 / 强更不触发」。
+- **`version.json` 由 CI 自动同步**（2026-12-03 起）：commit message 以 `release:` 开头时，构建成功后自动把 `version` / `minVersionCode` 写成 pubspec 的版本；`notes` / `forceUpdate` / `updateMsg` 仍手写在 `version.json` 里。
+- 防循环：CI 提交带 `[skip ci]`，`build.yml` 的 `paths-ignore` 忽略 `version.json`；push 失败会 `pull --rebase` 重试一次。
 - 改动先攒着，等站长说「发版」再统一升版本、构建、写 `version.json`；避免「发一次、改一点、再发一次」。
-- 每次发版只让用户装一次：升版本 → 构建 → 改 `version.json` 的 `version` / `minVersionCode` / `notes` → 推送。
+- 每次发版只让用户装一次：写 `release: x.y.z` 提交（pubspec 的 `+N` 加 1）→ 构建 → CI 自动同步 `version.json`。
 
 ## 提交纪律（务必遵守）
 后台是通过 GitHub API 直接写 `announcements.json` / `version.json` / `app-links.json` 的，**本地没有这些文件的副本**。
