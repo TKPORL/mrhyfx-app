@@ -3,6 +3,8 @@ name: build-apk
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'version.json'
   workflow_dispatch:
 
 permissions:
@@ -132,6 +134,18 @@ jobs:
         with:
           name: tsinho-gamebox-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: 同步 version.json（仅 release: 提交）
+        if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release:')
+        run: |
+          set -e
+          node .github/sync_version.js
+          if git diff --quiet version.json; then echo "无变化，跳过提交"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore: sync version.json [skip ci]"
+          git push || (git pull --rebase && git push)
 
       # 固定下载地址：https://github.com/TKPORL/mrhyfx-app/releases/latest/download/app-release.apk
       - name: 挂到 Release
