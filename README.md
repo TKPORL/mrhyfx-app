@@ -63,6 +63,7 @@ Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
 ## 发版纪律（2026-12-03 定）
 
 - **改一次代码就 +1 版本号**（pubspec 的 `+N`），同一个版本号不重复发；发版之后不再往同版本里塞改动。
+- **`version.json` 必须和 pubspec 同一次提交里一起升**：`version` = 新版本名，`minVersionCode` = 新的 `+N`；漏改就会出现「关于页显示旧版本 / 强更不触发」。
 - 改动先攒着，等站长说「发版」再统一升版本、构建、写 `version.json`；避免「发一次、改一点、再发一次」。
 - 每次发版只让用户装一次：升版本 → 构建 → 改 `version.json` 的 `version` / `minVersionCode` / `notes` → 推送。
 
