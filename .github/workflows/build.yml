@@ -136,8 +136,8 @@ jobs:
           name: tsinho-gamebox-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
-      - name: 同步 version.json（仅 release: 提交）
-        if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release:')
+      - name: 同步 version.json（仅 release 提交）
+        if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release')
         run: |
           set -e
           node .github/sync_version.js
