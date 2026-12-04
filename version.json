@@ -1,15 +1,15 @@
 {
-  "version": "1.0.3",
-  "minVersionCode": 4,
-  "forceUpdate": true,
-  "apk": "https://pan.baidu.com/s/1-zucttPhvO8-QmK_scDPgA?pwd=839m",
+  "version": "1.0.4",
+  "minVersionCode": 5,
+  "forceUpdate": false,
+  "apk": "https://pan.baidu.com/s/1aFVf8eGcMmjTmYmbZ6o3dQ?pwd=839m",
   "updateUrls": [],
   "updateMsg": "当前版本过旧，请更新后继续使用。国内网络建议先开加速工具再下载，速度更稳。",
   "notes": [
-    "工具按钮与名称同一行，清除缓存加确认",
-    "新增「功能」「常见问题」页面",
-    "官网下载页 index.html",
-    "指南工具名只留产品名"
+    "首页可按平台筛选：PC 电脑 / 双端 PC+安卓",
+    "我的 → 默认平台，与首页筛选联动",
+    "默认平台弹窗改为公告样式",
+    "版本号规则：每次改动升一版"
   ],
-  "updated": "2026-12-03"
+  "updated": "2026-12-04"
 }
