@@ -5,6 +5,7 @@ import '../services/api.dart';
 import '../services/games_repo.dart';
 import '../services/search_match.dart';
 import '../services/store.dart';
+import '../services/tab_tick.dart';
 import 'announce.dart';
 import 'detail_page.dart';
 import 'enter.dart';
@@ -26,6 +27,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   bool _loading = true;
   String _kw = '';
   String _tag = '';
+  String _plat = ''; // 2026-12-04：平台筛选 '' 全部 / 'PC' / 'PC+安卓'
   final _scroll = ScrollController();
   bool _showTop = false;
   List<Game> _hot = [];
@@ -40,6 +42,11 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       if (on != _showTop) setState(() => _showTop = on);
     });
     _load();
+    // 2026-12-04：启动时恢复上次选的平台（与「我的 → 默认平台」共用一个值）
+    Store.platPref().then((v) {
+      if (mounted && v != _plat) setState(() => _plat = v);
+    });
+    TabTick.value.addListener(_onTab);
   }
 
   @override
@@ -53,9 +60,17 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    TabTick.value.removeListener(_onTab);
     WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
+  }
+
+  // 2026-12-04：从「我的」改了默认平台切回首页时，立刻同步（IndexedStack 不会重建页面）
+  void _onTab() {
+    Store.platPref().then((v) {
+      if (mounted && v != _plat) setState(() => _plat = v);
+    });
   }
 
   Future<void> _load({bool force = false}) async {
@@ -113,12 +128,14 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
     var l = _all;
     if (widget.onlyFav) {
       l = l.where((g) => widget.favs.contains(g.id)).toList();
-    } else if (_tag.isEmpty && _kw.isEmpty) {
+    } else if (_tag.isEmpty && _kw.isEmpty && _plat.isEmpty) {
       // 只有「首页无筛选」时才限制求助帖只显示最新 10 条；
       // 搜索/按类型筛必须搜全库，否则求助帖里 250 多条永远搜不到（2026-11-24 真实反馈）
       l = l.where((g) => g.source != 'qzt' || g.qztRank <= 10).toList();
     }
     if (_tag.isNotEmpty) l = l.where((g) => g.tags.contains(_tag)).toList();
+    // 2026-12-04：平台筛选。数据里 platform 只有 'PC' / 'PC+安卓' / 空 三种
+    if (_plat.isNotEmpty) l = l.where((g) => g.platform == _plat).toList();
     if (_kw.isNotEmpty) {
       final vs = SearchMatch.variants(_kw);
       final hit = <Game>[];
@@ -143,7 +160,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       _noHit = false;
     }
     // 没有任何筛选时，把求助帖剩下的内容每隔 6 条插一条，融合进首页而不是单堆一处
-    if (!widget.onlyFav && _kw.isEmpty && _tag.isEmpty) {
+    if (!widget.onlyFav && _kw.isEmpty && _tag.isEmpty && _plat.isEmpty) {
       final rest = _all.where((g) => g.source == 'qzt' && g.qztRank > 10).toList()
         ..sort((a, b) => a.qztRank.compareTo(b.qztRank));
       return _interleave(l, rest, 6);
@@ -425,17 +442,17 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
               ),
               SizedBox(width: 8),
               GestureDetector(
-                onTap: _pickTag,
+                onTap: _pickFilter,
                 child: Container(
                   width: 41,
                   height: 37,
                   decoration: BoxDecoration(
-                    color: _tag.isEmpty ? T.card : T.ac.withOpacity(0.12),
+                    color: (_tag.isEmpty && _plat.isEmpty) ? T.card : T.ac.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                        color: _tag.isEmpty ? Colors.transparent : T.ac.withOpacity(0.4), width: 0.5),
+                        color: (_tag.isEmpty && _plat.isEmpty) ? Colors.transparent : T.ac.withOpacity(0.4), width: 0.5),
                   ),
-                  child: Icon(Icons.tune, size: 17, color: _tag.isEmpty ? T.tx2 : T.ac),
+                  child: Icon(Icons.tune, size: 17, color: (_tag.isEmpty && _plat.isEmpty) ? T.tx2 : T.ac),
                 ),
               ),
             ],
@@ -445,8 +462,11 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _pickTag() async {
+  // 2026-12-04：筛选弹窗加「按平台」一组，和「按类型」并列；返回值用前缀区分改哪个
+  Future<void> _pickFilter() async {
     final tags = ['', ..._tags];
+    const plats = ['', 'PC', 'PC+安卓'];
+    String plabel(String p) => p.isEmpty ? '全部' : (p == 'PC' ? 'PC 电脑' : '双端 PC+安卓');
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: T.card,
@@ -458,10 +478,32 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('按平台筛选', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: plats.map((p) {
+                  final on = p == _plat;
+                  return GestureDetector(
+                    onTap: () => Navigator.pop(c, 'PLAT|$p'),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: on ? T.ac : T.card2,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(plabel(p),
+                          style: TextStyle(fontSize: 13, color: on ? Colors.black : T.tx2)),
+                    ),
+                  );
+                }).toList(),
+              ),
+              SizedBox(height: 18),
               Text('按类型筛选', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              SizedBox(height: 14),
+              SizedBox(height: 12),
               ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: 380),
+                constraints: BoxConstraints(maxHeight: 320),
                 child: SingleChildScrollView(
                   child: Wrap(
                     spacing: 8,
@@ -469,7 +511,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                     children: tags.map((t) {
                       final on = t == _tag;
                       return GestureDetector(
-                        onTap: () => Navigator.pop(c, t),
+                        onTap: () => Navigator.pop(c, 'TAG|$t'),
                         child: Container(
                           padding: EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                           decoration: BoxDecoration(
@@ -489,7 +531,14 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (picked != null) setState(() => _tag = picked);
+    if (picked == null || !mounted) return;
+    if (picked.startsWith('PLAT|')) {
+      final v = picked.substring(5);
+      setState(() => _plat = v);
+      Store.setPlatPref(v);
+    } else if (picked.startsWith('TAG|')) {
+      setState(() => _tag = picked.substring(4));
+    }
   }
 
   Widget _card(Game g) {

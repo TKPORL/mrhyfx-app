@@ -36,6 +36,7 @@ class _MePageState extends State<MePage> {
   String _ver = '1.0.0';
   String _modeLabel = '深色';
   String _dimLabel = '100%';
+  String _platPref = ''; // 2026-12-04：首页平台筛选，与首页筛选条共用
 
   @override
   void initState() {
@@ -72,6 +73,7 @@ class _MePageState extends State<MePage> {
     final ann = await annFuture;
     final ver = await verFuture;
     _syncModeLabel();
+    final platPref = await Store.platPref();
     if (!mounted) {
       _booting = false;
       return;
@@ -84,6 +86,7 @@ class _MePageState extends State<MePage> {
           ? (ann!['items'] as List).whereType<Map>().where((a) => a['visible'] != false).length
           : 0;
       _ver = ver?['version']?.toString() ?? '1.0.0';
+      _platPref = platPref;
     });
     _booting = false;
   }
@@ -163,6 +166,8 @@ class _MePageState extends State<MePage> {
                   value: _modeLabel, onTap: _pickTheme),
               _row(Icons.brightness_6_outlined, Color(0xFF30D158), '屏幕亮度',
                   value: _dimLabel, onTap: _pickBrightness),
+              _row(Icons.devices_rounded, Color(0xFF64D2FF), '默认平台',
+                  value: _platPref.isEmpty ? '全部' : _platPref, onTap: _pickPlat),
             ]),
             if (groups.isNotEmpty || contacts.isNotEmpty) ...[
               SizedBox(height: 14),
@@ -281,6 +286,54 @@ class _MePageState extends State<MePage> {
   void _syncModeLabel() {
     final m = ThemeCtrl.mode.value;
     _modeLabel = m == ThemeMode.light ? '浅色' : m == ThemeMode.system ? '跟随系统' : '深色';
+  }
+
+  // 2026-12-04：默认平台。与首页筛选条共用 Store 里的同一个值，改这边首页立刻跟着变。
+  Future<void> _pickPlat() async {
+    const plats = ['', 'PC', 'PC+安卓'];
+    String label(String p) => p.isEmpty ? '全部' : (p == 'PC' ? 'PC 电脑' : '双端 PC+安卓');
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: T.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('默认显示哪些平台', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
+              Text('只影响首页游戏库，搜索仍搜全部', style: TextStyle(fontSize: 12, color: T.tx3)),
+              SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: plats.map((p) {
+                  final on = p == _platPref;
+                  return GestureDetector(
+                    onTap: () => Navigator.pop(c, p),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: on ? T.ac : T.card2,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(label(p),
+                          style: TextStyle(fontSize: 13, color: on ? Colors.black : T.tx2)),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await Store.setPlatPref(picked);
+    if (mounted) setState(() => _platPref = picked);
   }
 
   Future<void> _pickTheme() async {

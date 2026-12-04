@@ -65,6 +65,11 @@ class Store {
   static Future<String?> stamp() async => (await _prefs).getString('data_stamp');
   static Future<void> setStamp(String v) async => (await _prefs).setString('data_stamp', v);
 
+  // 2026-12-04：首页平台筛选（'' 全部 / 'PC' / 'PC+安卓'）。
+  // 首页筛选条与「我的 → 默认平台」共用这一个值，改哪边两边都同步。
+  static Future<String> platPref() async => (await _prefs).getString('home_plat') ?? '';
+  static Future<void> setPlatPref(String v) async => (await _prefs).setString('home_plat', v);
+
   static Future<void> clearAll() async {
     final p = await _prefs;
     await p.remove('favs');
