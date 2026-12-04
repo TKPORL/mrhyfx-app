@@ -141,6 +141,8 @@ class _MePageState extends State<MePage> {
                   }),
               _row(Icons.history, Color(0xFF5E5CE6), '最近浏览',
                   value: _recentCount > 0 ? '$_recentCount 款' : '暂无', onTap: _showRecent),
+              _row(Icons.devices_rounded, Color(0xFF64D2FF), '默认平台',
+                  value: _platPref.isEmpty ? '全部' : _platPref, onTap: _pickPlat),
             ]),
             SizedBox(height: 14),
             _group([
@@ -166,8 +168,6 @@ class _MePageState extends State<MePage> {
                   value: _modeLabel, onTap: _pickTheme),
               _row(Icons.brightness_6_outlined, Color(0xFF30D158), '屏幕亮度',
                   value: _dimLabel, onTap: _pickBrightness),
-              _row(Icons.devices_rounded, Color(0xFF64D2FF), '默认平台',
-                  value: _platPref.isEmpty ? '全部' : _platPref, onTap: _pickPlat),
             ]),
             if (groups.isNotEmpty || contacts.isNotEmpty) ...[
               SizedBox(height: 14),
@@ -289,42 +289,80 @@ class _MePageState extends State<MePage> {
   }
 
   // 2026-12-04：默认平台。与首页筛选条共用 Store 里的同一个值，改这边首页立刻跟着变。
+  // 弹窗样式照「公告」：居中圆角卡片 + 标题 + 右上关闭，内容一行一个平台。
   Future<void> _pickPlat() async {
     const plats = ['', 'PC', 'PC+安卓'];
     String label(String p) => p.isEmpty ? '全部' : (p == 'PC' ? 'PC 电脑' : '双端 PC+安卓');
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showDialog<String>(
       context: context,
-      backgroundColor: T.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, 16, 18, 18),
+      barrierColor: Colors.black.withOpacity(0.55),
+      builder: (c) => Dialog(
+        backgroundColor: T.card,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('默认显示哪些平台', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              SizedBox(height: 6),
-              Text('只影响首页游戏库，搜索仍搜全部', style: TextStyle(fontSize: 12, color: T.tx3)),
-              SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: plats.map((p) {
-                  final on = p == _platPref;
-                  return GestureDetector(
-                    onTap: () => Navigator.pop(c, p),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: on ? T.ac : T.card2,
-                        borderRadius: BorderRadius.circular(18),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 8, 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('默认平台',
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w700, color: T.tx)),
+                          const SizedBox(height: 2),
+                          Text('只影响首页游戏库，搜索仍搜全部',
+                              style: TextStyle(fontSize: 11, color: T.tx3)),
+                        ],
                       ),
-                      child: Text(label(p),
-                          style: TextStyle(fontSize: 13, color: on ? Colors.black : T.tx2)),
                     ),
-                  );
-                }).toList(),
+                    GestureDetector(
+                      onTap: () => Navigator.of(c).pop(),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(Icons.close_rounded, size: 20, color: T.tx3),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 14),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < plats.length; i++) ...[
+                      if (i > 0) Divider(height: 1, color: T.line),
+                      InkWell(
+                        onTap: () => Navigator.of(c).pop(plats[i]),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(label(plats[i]),
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: plats[i] == _platPref
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                        color: plats[i] == _platPref ? T.tx : T.tx2)),
+                              ),
+                              if (plats[i] == _platPref)
+                                Icon(Icons.check_rounded, size: 18, color: T.ac),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),
