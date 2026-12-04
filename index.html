@@ -178,6 +178,12 @@ footer{margin-top:64px; padding:22px 0 38px; border-top:1px solid var(--line);
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (v) {
       if (v && v.version) verEl.textContent = 'v' + v.version;
+      // 2026-12-04：下载链接也读 version.json 的 apk —— 以后换包只改这一个文件，
+      // 不用再回来改这张页面的 href（原来换一次包要改 4 个地方）
+      if (v && v.apk) {
+        var dl = document.querySelector('#download a.dl');
+        if (dl) dl.href = v.apk;
+      }
       var ul = document.getElementById('log');
       var notes = (v && v.notes) || [];
       if (ul) ul.innerHTML = notes.length
