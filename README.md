@@ -1,5 +1,3 @@
-> 交接先读 [`HANDOVER.md`](./HANDOVER.md)：更新机制、发版流程、签名、踩过的坑都在那里。
-
 # Tsinho 游戏库 · Android
 
 Flutter 客户端。数据来自站点仓库自动生成的 `app-games.json`，
