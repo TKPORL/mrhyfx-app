@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'cache.dart';
 
@@ -16,13 +17,14 @@ class Api {
     final pages = Uri.parse(repoName == repo
         ? 'https://tkporl.github.io/mrhyfx/$path?cb=$cb'
         : 'https://tkporl.github.io/$repoName/$path?cb=$cb');
-    // 2026-12-07：全部改为 Pages 优先。raw.githubusercontent.com 在国内常年被墙，
-    //   表现是站长反馈的「公告显示暂无」「收藏/最近浏览要等很久」「首次进入一直转圈」。
-    // 实测：两条线都支持 gzip，app-games.json 压缩后 373KB(Pages) vs 367KB(raw)，
-    //   体积几乎一样；差别只在可达性 —— raw 在国内常被墙，要干等 8 秒超时才切备用线，
-    //   这就是「首次进入一直转圈」的来源。所以统一 Pages 优先。
-    // 代价：Pages 部署有几分钟延迟，新帖晚几分钟出现，可接受。
-    return [pages, raw];
+    // 2026-12-07：三条线依次尝试 —— Pages → gh-proxy（国内加速）→ raw。
+    //   raw.githubusercontent.com 在国内常年被墙，Pages 也时通时不通（站长手机实测公告空白），
+    //   所以要有一条不依赖 GitHub 域名的线路兜底。gh-proxy 只是转发同一份公开 JSON，
+    //   不涉及任何私密数据；介意可以删掉这一行。
+    // 实测：两条 GitHub 线都支持 gzip，app-games.json 压缩后约 370KB，体积不是瓶颈，可达性才是。
+    final proxy = Uri.parse(
+        'https://gh-proxy.com/https://raw.githubusercontent.com/$repoName/main/$path?cb=$cb');
+    return [pages, proxy, raw];
   }
 
   static Future<http.Response?> _get(
@@ -68,29 +70,34 @@ class Api {
   static Future<dynamic> rawJson(String repoName, String path,
       {void Function(int received, int total)? onProgress}) async {
     for (final u in _urls(repoName, path)) {
-      http.Client? client;
+      final client = HttpClient();
       try {
-        // 2026-12-07：改用流式请求，边下边报进度（http.get 一次性返回，拿不到进度）
-        client = http.Client();
-        final resp = await client
-            .send(http.Request('GET', u))
-            .timeout(const Duration(seconds: 15));
-        if (resp.statusCode != 200) {
-          client.close();
-          continue;
+        // 2026-12-07：用 dart:io 的 HttpClient 关掉自动解压，
+        //   这样进度按「压缩后的原始字节」算才是真实的。
+        //   用 http 包的话它内部先解压再交给流，已收字节会迅速超过总长度，
+        //   进度条会瞬间冲到 100% 然后卡住 —— 站长反馈的「卡在 98%」就是这个。
+        client.autoUncompress = false;
+        client.connectionTimeout = const Duration(seconds: 6);
+        final req = await client.getUrl(Uri.parse(u));
+        final resp = await req
+            .close()
+            .timeout(path == 'app-games.json'
+                ? const Duration(seconds: 30)
+                : const Duration(seconds: 7));
+        if (resp.statusCode != 200) continue;
+        final total = resp.contentLength > 0 ? resp.contentLength : 0;
+        final raw = <int>[];
+        await for (final chunk in resp) {
+          raw.addAll(chunk);
+          onProgress?.call(raw.length, total);
         }
-        final total = resp.contentLength ?? 0;
-        final buf = <int>[];
-        await for (final chunk in resp.stream) {
-          buf.addAll(chunk);
-          onProgress?.call(buf.length, total);
-        }
-        client.close();
-        // 下载完成先报满，UI 借此切到「正在整理…」，避免卡在 98% 看起来像卡死
-        onProgress?.call(total > 0 ? total : buf.length, total > 0 ? total : buf.length);
-        return jsonDecode(utf8.decode(buf));
+        final isGzip = (resp.headers.value('content-encoding') ?? '').contains('gzip');
+        final bytes = isGzip ? gzip.decode(raw) : raw;
+        return jsonDecode(utf8.decode(bytes));
       } catch (_) {
-        try { client?.close(); } catch (_) {}
+        // 这条线失败，试下一条
+      } finally {
+        client.close(force: true);
       }
     }
     return null;
