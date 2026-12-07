@@ -117,4 +117,24 @@ class Game {
     final items = (data is Map && data['games'] is List) ? data['games'] as List : (data is List ? data : const []);
     return items.whereType<Map>().map((e) => Game.fromJson(e.cast<String, dynamic>())).toList();
   }
+
+  /// 2026-12-07：分批构建。6000+ 条一次性同步建对象会让进度条卡在 98%，
+  /// 每 [batch] 条让出一次事件循环，进度条才能真实走到 100%。
+  static Future<List<Game>> listFromAsync(dynamic data,
+      {void Function(int done, int total)? onProgress, int batch = 400}) async {
+    final items = (data is Map && data['games'] is List)
+        ? data['games'] as List
+        : (data is List ? data : const []);
+    final maps = items.whereType<Map>().toList();
+    final out = <Game>[];
+    for (var i = 0; i < maps.length; i++) {
+      out.add(Game.fromJson(maps[i].cast<String, dynamic>()));
+      if (onProgress != null && (i + 1) % batch == 0) {
+        onProgress(i + 1, maps.length);
+        await Future.delayed(Duration.zero);
+      }
+    }
+    onProgress?.call(maps.length, maps.length);
+    return out;
+  }
 }

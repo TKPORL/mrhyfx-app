@@ -75,8 +75,10 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   }
 
   Future<void> _load({bool force = false}) async {
+    // 2026-12-07：已有数据时静默刷新（lifecycle resume / 有新帖），否则进度条会快速闪一遍
+    final hasData = _all.isNotEmpty;
     setState(() {
-      _loading = true;
+      if (!hasData) _loading = true;
       _progress = -1;
     });
     var lastTick = 0;
@@ -85,7 +87,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       final now = DateTime.now().millisecondsSinceEpoch;
       if (now - lastTick < 120) return; // 节流：下载块很密，不节流会疯狂重建
       lastTick = now;
-      setState(() => _progress = (r / t).clamp(0.0, 0.98));
+      setState(() => _progress = (r / t).clamp(0.0, 1.0));
     });
     if (!mounted) return;
     setState(() {
@@ -401,11 +403,9 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                     SizedBox(height: 4),
                     Text(
                         _loading
-                            ? (_progress >= 0.99
-                                ? '正在整理游戏数据…'
-                                : _progress >= 0
-                                    ? '正在下载游戏数据 ${(_progress * 100).round()}%（首次较慢，之后秒开）'
-                                    : '正在加载全部游戏…（首次约 10 秒，之后秒开）')
+                            ? (_progress >= 0
+                                ? '正在加载游戏数据 ${(_progress * 100).round()}%（首次较慢，之后秒开）'
+                                : '正在加载全部游戏…（首次约 10 秒，之后秒开）')
                             : _noHit
                                 ? '没找到「$_kw」，先看看这 ${_shown.length} 款'
                                 : '${_all.length} 款在架 · 每日更新',

@@ -29,13 +29,24 @@ class GamesRepo {
       final changed = remote != null && remote != local;
 
       // 2) 决定要不要重新下载
+      // 进度分两段：下载 0~85%，建对象 85~100%，对外统一成 0~1000 的整数进度
       var data = await Api.cachedRawJson(Api.repo, 'app-games.json',
           force: force || changed,
           ttl: const Duration(days: 30),
-          onProgress: onProgress);
+          onProgress: onProgress == null
+              ? null
+              : (r, t) {
+                  final p = t > 0 ? (r / t).clamp(0.0, 1.0) : 0.0;
+                  onProgress((850 * p).round(), 1000);
+                });
       if (data == null && _all.isNotEmpty) return _all;
 
-      final list = Game.listFrom(data);
+      final list = onProgress == null
+          ? Game.listFrom(data)
+          : await Game.listFromAsync(data, onProgress: (d, t) {
+              final p = t > 0 ? (d / t) : 1.0;
+              onProgress((850 + 150 * p).round(), 1000);
+            });
       if (list.isNotEmpty) {
         _all = list;
         if (remote != null) await Store.setStamp(remote);
