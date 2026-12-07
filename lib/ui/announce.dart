@@ -7,6 +7,7 @@ import 'web_page.dart';
 /// 公告弹层：首页铃铛和「我的 → 公告」共用。居中显示，不再从底部升起。
 Future<void> showAnnouncements(BuildContext context) async {
   final ann = await Api.json(Api.appRepo, 'announcements.json');
+  final failed = ann == null; // 2026-12-07：请求失败别显示「暂无公告」，会被当成真的没公告
   final items = ((ann?['items'] as List?) ?? const [])
       .whereType<Map>()
       .where((a) => a['visible'] != false)
@@ -64,7 +65,8 @@ Future<void> showAnnouncements(BuildContext context) async {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (items.isEmpty)
-                      Text('暂无公告', style: TextStyle(color: T.tx3)),
+                      Text(failed ? '加载失败，请检查网络后重试' : '暂无公告',
+                          style: TextStyle(color: T.tx3)),
                     for (final a in items) _annItem(c, a),
                   ],
                 ),

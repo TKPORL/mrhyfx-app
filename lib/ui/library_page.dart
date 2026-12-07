@@ -32,6 +32,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   bool _showTop = false;
   List<Game> _hot = [];
   bool _noHit = false;
+  double _progress = -1; // 0~1 真实下载进度；-1 表示不确定（缓存命中/服务端没给长度）
 
   @override
   void initState() {
@@ -74,12 +75,23 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   }
 
   Future<void> _load({bool force = false}) async {
-    setState(() => _loading = true);
-    final list = await GamesRepo.load(force: force);
+    setState(() {
+      _loading = true;
+      _progress = -1;
+    });
+    var lastTick = 0;
+    final list = await GamesRepo.load(force: force, onProgress: (r, t) {
+      if (!mounted || t <= 0) return;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (now - lastTick < 120) return; // 节流：下载块很密，不节流会疯狂重建
+      lastTick = now;
+      setState(() => _progress = (r / t).clamp(0.0, 0.98));
+    });
     if (!mounted) return;
     setState(() {
       _all = list;
       _loading = false;
+      _progress = -1;
     });
   }
 
@@ -389,11 +401,28 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                     SizedBox(height: 4),
                     Text(
                         _loading
-                            ? '正在加载全部游戏…'
+                            ? (_progress >= 0.99
+                                ? '正在整理游戏数据…'
+                                : _progress >= 0
+                                    ? '正在下载游戏数据 ${(_progress * 100).round()}%（首次较慢，之后秒开）'
+                                    : '正在加载全部游戏…（首次约 10 秒，之后秒开）')
                             : _noHit
                                 ? '没找到「$_kw」，先看看这 ${_shown.length} 款'
                                 : '${_all.length} 款在架 · 每日更新',
                         style: TextStyle(fontSize: 12.5, color: _noHit ? T.ac : T.tx3)),
+                    // 2026-12-07：真实下载进度条。value=null 时是滚动的不确定态（缓存命中/无长度）
+                    if (_loading) ...[
+                      SizedBox(height: 9),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: _progress >= 0 ? _progress : null,
+                          minHeight: 4,
+                          backgroundColor: T.card2,
+                          valueColor: AlwaysStoppedAnimation<Color>(T.ac),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

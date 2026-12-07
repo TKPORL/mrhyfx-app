@@ -13,7 +13,8 @@ class GamesRepo {
   static bool get isEmpty => _all.isEmpty;
   static String? get error => _error;
 
-  static Future<List<Game>> load({bool force = false}) async {
+  static Future<List<Game>> load(
+      {bool force = false, void Function(int received, int total)? onProgress}) async {
     while (_loading) {
       await Future.delayed(const Duration(milliseconds: 120));
     }
@@ -29,7 +30,9 @@ class GamesRepo {
 
       // 2) 决定要不要重新下载
       var data = await Api.cachedRawJson(Api.repo, 'app-games.json',
-          force: force || changed, ttl: const Duration(days: 30));
+          force: force || changed,
+          ttl: const Duration(days: 30),
+          onProgress: onProgress);
       if (data == null && _all.isNotEmpty) return _all;
 
       final list = Game.listFrom(data);
