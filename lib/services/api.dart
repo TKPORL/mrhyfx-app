@@ -78,7 +78,7 @@ class Api {
         //   进度条会瞬间冲到 100% 然后卡住 —— 站长反馈的「卡在 98%」就是这个。
         client.autoUncompress = false;
         client.connectionTimeout = const Duration(seconds: 6);
-        final req = await client.getUrl(Uri.parse(u));
+        final req = await client.getUrl(u); // u 本身就是 Uri（_urls 返回 List<Uri>），不能再 parse
         final resp = await req
             .close()
             .timeout(path == 'app-games.json'
