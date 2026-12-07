@@ -1,15 +1,14 @@
 {
-  "version": "1.0.4",
-  "minVersionCode": 5,
+  "version": "1.0.6",
+  "minVersionCode": 7,
   "forceUpdate": true,
   "apk": "https://pan.baidu.com/s/1aFVf8eGcMmjTmYmbZ6o3dQ?pwd=839m",
   "updateUrls": [],
   "updateMsg": "当前版本过旧，请更新后继续使用。国内网络建议先开加速工具再下载，速度更稳。",
   "notes": [
-    "首页右上角筛选图标 → 「按平台」",
-    "PC：只看电脑版",
-    "PC+安卓：只看双端",
-    "我的 → 默认平台，设一次长期记住"
+    "首次进入显示真实下载进度条，不再卡在 98%",
+    "补了备用线路，不开加速工具也能看到公告",
+    "加载失败会明确提示，不再显示「暂无公告」"
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-07"
 }
