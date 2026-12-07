@@ -1,7 +1,7 @@
 {
   "version": "1.0.4",
   "minVersionCode": 5,
-  "forceUpdate": false,
+  "forceUpdate": true,
   "apk": "https://pan.baidu.com/s/1aFVf8eGcMmjTmYmbZ6o3dQ?pwd=839m",
   "updateUrls": [],
   "updateMsg": "当前版本过旧，请更新后继续使用。国内网络建议先开加速工具再下载，速度更稳。",
@@ -9,8 +9,7 @@
     "首页右上角筛选图标 → 「按平台」",
     "PC：只看电脑版",
     "PC+安卓：只看双端",
-    "我的 → 默认平台，设一次长期记住",
-    "注：此版本不强制更新 可自由选择"
+    "我的 → 默认平台，设一次长期记住"
   ],
   "updated": "2026-12-04"
 }
