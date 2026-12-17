@@ -38,6 +38,47 @@ class Api {
     return null;
   }
 
+  static String _ckey(String repoName, String path) =>
+      '${repoName.replaceAll('/', '_')}__${path.replaceAll('/', '_')}';
+
+  /// 直接读磁盘缓存（不看是否过期，拿不到返回 null）。详情页「秒开」用。
+  static Future<dynamic> cachePeek(String repoName, String path,
+      {Duration ttl = const Duration(days: 7)}) async {
+    try {
+      return await Cache.read(_ckey(repoName, path), ttl: ttl);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> cachePut(String repoName, String path, dynamic data) async {
+    try {
+      await Cache.write(_ckey(repoName, path), data);
+    } catch (_) {}
+  }
+
+  /// 带磁盘缓存的 json 小文件（app-links / announcements / version）：
+  /// 命中缓存立刻返回，过期才走网络并回写。2026-12-17：让「我的」页首屏秒开不闪「暂无」。
+  static Future<Map<String, dynamic>?> jsonCached(String repoName, String path,
+      {Duration ttl = const Duration(hours: 12)}) async {
+    final k = _ckey(repoName, path);
+    try {
+      final hit = await Cache.read(k, ttl: ttl);
+      if (hit is Map) return hit.cast<String, dynamic>();
+    } catch (_) {}
+    final fresh = await json(repoName, path);
+    if (fresh != null) {
+      try { await Cache.write(k, fresh); } catch (_) {}
+      return fresh;
+    }
+    // 网络失败：退回任意年龄的旧缓存，总比空好
+    try {
+      final stale = await Cache.read(k, ttl: const Duration(days: 3650));
+      if (stale is Map) return stale.cast<String, dynamic>();
+    } catch (_) {}
+    return null;
+  }
+
   static Future<Map<String, dynamic>?> json(String repoName, String path) async {
     try {
       final res = await _get(repoName, path, const Duration(seconds: 8));
@@ -55,7 +96,7 @@ class Api {
       {Duration ttl = const Duration(hours: 6),
       bool force = false,
       void Function(int received, int total)? onProgress}) async {
-    final key = '${repoName.replaceAll('/', '_')}__${path.replaceAll('/', '_')}';
+    final key = _ckey(repoName, path);
     if (!force) {
       final hit = await Cache.read(key, ttl: ttl);
       if (hit != null) return hit;

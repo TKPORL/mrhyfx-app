@@ -3,6 +3,7 @@ import 'hot_page.dart';
 import 'library_page.dart';
 import 'qzt_page.dart';
 import '../services/store.dart';
+import '../services/games_repo.dart';
 import 'detail_page.dart';
 import 'me_page.dart';
 import '../services/tab_tick.dart';
@@ -25,13 +26,17 @@ class _HomeShellState extends State<HomeShell> {
     Store.favs().then((v) {
       if (mounted) setState(() => _favs = v);
     });
+    // 数据到了之后对齐一次（id 变了要换成新 id，否则卡片上的红心显示不出来）
+    reloadFavs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) UpdateCheck.run(context);
     });
   }
 
   Future<void> reloadFavs() async {
-    final v = await Store.favs();
+    // 2026-12-17：列表已加载时先按 page+标题 对齐（改标题/换 cover 的老收藏也能对上）
+    final all = GamesRepo.all;
+    final v = all.isNotEmpty ? await Store.syncFavs(all) : await Store.favs();
     if (mounted) setState(() => _favs = v);
   }
 

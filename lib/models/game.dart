@@ -8,6 +8,7 @@ class GameLink {
         url: (j['url'] ?? '').toString(),
         type: (j['type'] ?? '').toString(),
       );
+  Map<String, dynamic> toJson() => {'label': label, 'url': url, 'type': type};
 }
 
 class Game {
@@ -70,29 +71,67 @@ class Game {
         date: (j['date'] ?? '').toString(),
       );
 
+  /// 2026-12-17：本地快照（收藏/浏览「只留不删」靠它）。字段名与 app-games / app-details 一致。
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'cover': cover,
+        'platform': platform,
+        'size': size,
+        'tags': tags,
+        'intro': intro,
+        'linkPc': linkPc,
+        'linkMobile': linkMobile,
+        'links': links.map((e) => e.toJson()).toList(),
+        'code': code,
+        'shots': shots,
+        'page': page,
+        'source': source,
+        'qztRank': qztRank,
+        'date': date,
+      };
+
   /// 详情分片回填（列表接口不再带长文本）
-  Game withDetail(Map d) => Game(
-        id: id,
-        title: title,
-        cover: cover,
-        platform: platform,
-        size: size,
-        tags: tags,
-        intro: (d['intro'] ?? intro).toString(),
-        linkPc: (d['linkPc'] ?? '').toString(),
-        linkMobile: (d['linkMobile'] ?? '').toString(),
-        links: ((d['links'] as List?) ?? const [])
+  /// 2026-12-17：空值一律保留旧值（详情分片缺字段不会把已有内容抹掉）
+  Game withDetail(Map d) {
+    String pick(String k, String old) {
+      final v = (d[k] ?? '').toString();
+      return v.isEmpty ? old : v;
+    }
+    List<T> pickList<T>(String k, List<T> old, T Function(dynamic) cast) {
+      final raw = d[k];
+      if (raw is! List || raw.isEmpty) return old;
+      final out = raw.map(cast).toList();
+      return out.isEmpty ? old : out;
+    }
+    return Game(
+      id: id,
+      title: pick('title', title),
+      cover: pick('cover', cover),
+      platform: pick('platform', platform),
+      size: pick('size', size),
+      tags: pickList<String>('tags', tags, (e) => e.toString()),
+      intro: pick('intro', intro),
+      linkPc: pick('linkPc', linkPc),
+      linkMobile: pick('linkMobile', linkMobile),
+      links: () {
+        final raw = d['links'];
+        if (raw is! List) return links;
+        final out = raw
             .whereType<Map>()
-            .map((e) => GameLink.fromJson(e))
+            .map(GameLink.fromJson)
             .where((e) => e.url.isNotEmpty)
-            .toList(),
-        code: (d['code'] ?? code).toString(),
-        shots: ((d['shots'] as List?) ?? const []).map((e) => e.toString()).toList(),
-        page: page,
-        source: source,
-        qztRank: qztRank,
-        date: date,
-      );
+            .toList();
+        return out.isEmpty ? links : out;
+      }(),
+      code: pick('code', code),
+      shots: pickList<String>('shots', shots, (e) => e.toString()),
+      page: page,
+      source: source,
+      qztRank: qztRank,
+      date: pick('date', date),
+    );
+  }
 
   /// 体积：数据里没有就从简介里再抓一次
   String get sizeDisplay {

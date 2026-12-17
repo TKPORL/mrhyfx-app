@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/store.dart';
+import '../services/games_repo.dart';
 import 'library_page.dart';
 import 'theme.dart';
 
@@ -20,7 +21,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   Future<void> _reload() async {
-    final v = await Store.favs();
+    // 2026-12-17：先对齐（改标题/换封面的老收藏换成新 id），再显示
+    final all = GamesRepo.all;
+    final v = all.isNotEmpty ? await Store.syncFavs(all) : await Store.favs();
     if (mounted) setState(() => _favs = v);
   }
 

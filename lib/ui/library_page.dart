@@ -24,6 +24,7 @@ class LibraryPage extends StatefulWidget {
 
 class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   List<Game> _all = [];
+  List<Game> _snap = []; // 收藏/浏览里「已不在列表」的（被改 id 或被删）→ 本地快照兜底显示
   bool _loading = true;
   String _kw = '';
   String _tag = '';
@@ -90,11 +91,16 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       setState(() => _progress = (r / t).clamp(0.0, 1.0));
     });
     if (!mounted) return;
+    final snaps = widget.onlyFav ? await Store.snapshotGames() : const <int, Game>{};
     setState(() {
       _all = list;
+      // 快照里已经在 _all 里的跳过（_all 是新的），只留 _all 找不到的
+      final ids = list.map((g) => g.id).toSet();
+      _snap = snaps.values.where((g) => !ids.contains(g.id)).toList();
       _loading = false;
       _progress = -1;
     });
+    await widget.onFavChanged(); // 2026-12-17：数据到了对齐一次收藏 id（改标题/换封面能对上）
   }
 
   /// 热门来自站点下载点击统计（app-hot.json），按名字归一化后回列表里找封面
@@ -142,6 +148,11 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
     var l = _all;
     if (widget.onlyFav) {
       l = l.where((g) => widget.favs.contains(g.id)).toList();
+      // 列表里没有的收藏（改 id / 被删）→ 用快照补上
+      final extra = _snap.where((g) => widget.favs.contains(g.id)).toList();
+      if (extra.isNotEmpty) l = [...l, ...extra];
+      // 搜索 / 筛选时 global 过滤仍然生效（快照条目一样受 _kw/_tag/_plat 约束）
+      // （这里只做追加，过滤在下面的 _tag/_plat/_kw 段统一处理）
     } else if (_tag.isEmpty && _kw.isEmpty && _plat.isEmpty) {
       // 只有「首页无筛选」时才限制求助帖只显示最新 10 条；
       // 搜索/按类型筛必须搜全库，否则求助帖里 250 多条永远搜不到（2026-11-24 真实反馈）

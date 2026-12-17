@@ -58,17 +58,27 @@ class _MePageState extends State<MePage> {
   Future<void> _boot() async {
     if (!mounted || _booting) return;
     _booting = true;
-    final linksFuture = Api.json(Api.appRepo, 'app-links.json');
-    final annFuture = Api.json(Api.appRepo, 'announcements.json');
-    final verFuture = Api.json(Api.appRepo, 'version.json');
+    // 2026-12-17：先秒出本地计数（不等网络）→ 以前一进「我的」全显示 0/暂无，要等 6~7 秒。
+    //   收藏/最近浏览的数字直接读本地 prefs，其余（公告条数/版本/链接）用磁盘缓存兜。
+    final quickFavs = await Store.favs();
+    final quickRecent = await Store.recent();
+    if (mounted) {
+      setState(() {
+        _favCount = quickFavs.length;
+        _recentCount = quickRecent.length;
+      });
+    }
+    final linksFuture = Api.jsonCached(Api.appRepo, 'app-links.json');
+    final annFuture = Api.jsonCached(Api.appRepo, 'announcements.json');
+    final verFuture = Api.jsonCached(Api.appRepo, 'version.json');
     final all = await GamesRepo.load();
-    if (!mounted) return;
-    final validIds = all.map((g) => g.id).toSet();
-    final storedFavs = await Store.favs();
-    final storedRecent = await Store.recent();
-    final hasGameData = all.isNotEmpty;
-    final favs = hasGameData ? await Store.reconcileFavs(validIds) : storedFavs;
-    final recent = hasGameData ? await Store.reconcileRecent(validIds) : storedRecent;
+    if (!mounted) {
+      _booting = false;
+      return;
+    }
+    // 收藏/最近浏览：id 变了按 page+标题 / page+封面 找回新 id；找不到的也不删（本地快照兜底显示）
+    final favs = all.isNotEmpty ? await Store.syncFavs(all) : await Store.favs();
+    final recent = all.isNotEmpty ? await Store.syncRecent(all) : await Store.recent();
     final links = await linksFuture;
     final ann = await annFuture;
     final ver = await verFuture;

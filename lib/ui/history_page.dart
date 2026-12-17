@@ -25,9 +25,11 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _load() async {
-    await GamesRepo.load();
-    final ids = await Store.recent();
-    final list = ids.map((i) => GamesRepo.byId(i)).whereType<Game>().toList();
+    final all = await GamesRepo.load();
+    final ids = all.isNotEmpty ? await Store.syncRecent(all) : await Store.recent();
+    // 2026-12-17：id 找不到（网页改名/换封面/被删）→ 用本地快照显示，不再直接从列表消失
+    final snaps = await Store.snapshotGames();
+    final list = ids.map((i) => GamesRepo.byId(i) ?? snaps[i]).whereType<Game>().toList();
     if (!mounted) return;
     setState(() {
       _list = list;

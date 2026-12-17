@@ -35,21 +35,53 @@ class _DetailPageState extends State<DetailPage> {
       if (mounted) setState(() => _fav = v.contains(g.id));
     });
     Store.pushRecent(g.id);
+    Store.putSnapshot(g);
   }
 
-  /// 列表接口只带轻量字段，简介/解压码/链接从该帖分片里按需拉
+  /// 列表接口只带轻量字段，简介/解压码/链接从该帖分片里按需拉。
+  /// 2026-12-17：先进页面时说明是空的、要等一会儿才出来（站长反馈）。
+  ///   现在 ① 先读磁盘缓存（有就立刻显示说明）；② 再走网络刷新并回写缓存；
+  ///   ③ id 对不上时按 page+标题 再找一次（网页改标题/换封面 → 老 id 找不到）。
   Future<void> _loadDetail() async {
-    if (g.intro.isNotEmpty || g.page.isEmpty) return;
-    final data = await Api.rawJson(Api.repo, 'app-details/${g.page}.json');
-    if (data is! List || !mounted) return;
-    Map? hit;
-    for (final m in data.whereType<Map>()) {
-      if ((m['id'] as num?)?.toInt() == g.id) {
-        hit = m;
-        break;
+    if (g.page.isEmpty) return;
+    final path = 'app-details/${g.page}.json';
+    bool pick(dynamic data) {
+      if (data is! List) return false;
+      final list = data.whereType<Map>();
+      Map? hit;
+      for (final m in list) {
+        if ((m['id'] as num?)?.toInt() == g.id) {
+          hit = m;
+          break;
+        }
       }
+      if (hit == null) {
+        for (final m in list) {
+          if ((m['title'] ?? '').toString() == g.title) {
+            hit = m;
+            break;
+          }
+        }
+      }
+      if (hit == null) return false;
+      final h = hit;
+      if (mounted) setState(() => g = g.withDetail(h));
+      Store.putSnapshot(g);
+      return true;
     }
-    if (hit != null) setState(() => g = g.withDetail(hit!));
+
+    // ① 缓存秒开（之前进过一次这个帖就有）
+    if (g.intro.isEmpty) {
+      final cached = await Api.cachePeek(Api.repo, path);
+      if (!mounted) return;
+      pick(cached);
+    }
+    // ② 网络刷新
+    final data = await Api.rawJson(Api.repo, path);
+    if (data is List && mounted) {
+      Api.cachePut(Api.repo, path, data);
+      pick(data);
+    }
   }
 
   Future<void> _toggleFav() async {
@@ -60,6 +92,7 @@ class _DetailPageState extends State<DetailPage> {
       v.add(g.id);
     }
     await Store.saveFavs(v);
+    Store.putSnapshot(g);
     final on = v.contains(g.id);
     if (mounted) {
       setState(() => _fav = on);
