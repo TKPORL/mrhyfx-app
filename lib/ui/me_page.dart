@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/game.dart';
 import '../services/api.dart';
+import '../services/app_meta.dart';
 import '../services/cache.dart';
 import '../services/dim.dart';
 import '../services/games_repo.dart';
@@ -10,6 +11,7 @@ import '../services/store.dart';
 import '../services/tab_tick.dart';
 import '../services/theme_ctrl.dart';
 import 'about_page.dart';
+import 'backup_page.dart';
 import 'announce.dart';
 import 'article_page.dart';
 import 'info_page.dart';
@@ -33,7 +35,6 @@ class _MePageState extends State<MePage> {
   Map<String, dynamic>? _links;
   int _annCount = 0;
   bool _booting = false;
-  String _ver = '1.0.0';
   String _modeLabel = '深色';
   String _dimLabel = '100%';
   String _platPref = ''; // 2026-12-04：首页平台筛选，与首页筛选条共用
@@ -70,7 +71,6 @@ class _MePageState extends State<MePage> {
     }
     final linksFuture = Api.jsonCached(Api.appRepo, 'app-links.json');
     final annFuture = Api.jsonCached(Api.appRepo, 'announcements.json');
-    final verFuture = Api.jsonCached(Api.appRepo, 'version.json');
     final all = await GamesRepo.load();
     if (!mounted) {
       _booting = false;
@@ -81,7 +81,6 @@ class _MePageState extends State<MePage> {
     final recent = all.isNotEmpty ? await Store.syncRecent(all) : await Store.recent();
     final links = await linksFuture;
     final ann = await annFuture;
-    final ver = await verFuture;
     _syncModeLabel();
     final platPref = await Store.platPref();
     if (!mounted) {
@@ -95,7 +94,6 @@ class _MePageState extends State<MePage> {
       _annCount = (ann?['items'] is List)
           ? (ann!['items'] as List).whereType<Map>().where((a) => a['visible'] != false).length
           : 0;
-      _ver = ver?['version']?.toString() ?? '1.0.0';
       _platPref = platPref;
     });
     _booting = false;
@@ -192,9 +190,15 @@ class _MePageState extends State<MePage> {
             ],
             SizedBox(height: 14),
             _group([
+              _row(Icons.backup_outlined, Color(0xFF30D158), '备份与恢复',
+                  onTap: () async {
+                    await Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const BackupPage()));
+                    _boot();
+                  }),
               _row(Icons.cleaning_services_outlined, Color(0xFFFF375F), '清除缓存',
                   onTap: _clearCache),
-              _row(Icons.info_outline, Color(0xFF8E8E93), '关于', value: 'v$_ver',
+              _row(Icons.info_outline, Color(0xFF8E8E93), '关于', value: 'v$kAppVersion',
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => AboutPage()))),
             ]),

@@ -299,35 +299,21 @@ class _DetailPageState extends State<DetailPage> {
                           ),
                           SizedBox(height: 18),
                         ],
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 340),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 280),
-                            child: g.intro.isEmpty
-                                ? const SizedBox(
-                                    key: ValueKey('intro-empty'),
-                                    width: double.infinity,
-                                  )
-                                : Column(
-                                    key: const ValueKey('intro-body'),
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('说明',
-                                          style: TextStyle(
-                                              fontSize: 13, color: T.tx3)),
-                                      const SizedBox(height: 8),
-                                      Text(g.intro,
-                                          style: TextStyle(
-                                              fontSize: 14,
-                                              height: 1.7,
-                                              color: T.tx2)),
-                                    ],
-                                  ),
-                          ),
-                        ),
+                        // 2026-12-17：去掉 AnimatedSize/AnimatedSwitcher —— 以前说明到数据后才从顶部「展开」，
+                        //   看着像卡了一下再撑开。现在：有就立刻画出来，没有就显示一行「说明加载中…」。
+                        if (g.intro.isNotEmpty) ...[
+                          Text('说明',
+                              style: TextStyle(fontSize: 13, color: T.tx3)),
+                          const SizedBox(height: 8),
+                          Text(g.intro,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.7,
+                                  color: T.tx2)),
+                        ] else ...[
+                          Text('说明加载中…',
+                              style: TextStyle(fontSize: 12.5, color: T.tx3)),
+                        ],
                         if (_codeShown != null) ...[
                           SizedBox(height: 16),
                           _codeBox(_codeShown!),

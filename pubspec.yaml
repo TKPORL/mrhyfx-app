@@ -1,7 +1,7 @@
 name: tsinho_gamebox
 description: Tsinho 游戏库
 publish_to: 'none'
-version: 1.0.7+8
+version: 1.0.8+9
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -17,6 +17,7 @@ dependencies:
   cached_network_image: ^3.3.1
   webview_flutter: ^4.8.0
   flutter_svg: ^2.0.10
+  file_picker: ^10.3.10
 
 dev_dependencies:
   flutter_test:

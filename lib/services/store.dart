@@ -186,6 +186,80 @@ class Store {
     return out;
   }
 
+  // ===== 2026-12-17：备份 / 恢复（导出为一个 JSON 文件；换机、重装、清数据后能补回来）=====
+  static const String backupApp = 'tsinho_gamebox';
+  static const int backupVer = 1;
+
+  /// 导出：收藏 + 最近浏览 + 本地快照
+  static Future<Map<String, dynamic>> exportBackup() async {
+    return <String, dynamic>{
+      'app': backupApp,
+      'kind': 'backup',
+      'v': backupVer,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'favs': (await favs()).toList(),
+      'recent': await recent(),
+      'game_snap': await snapshots(),
+    };
+  }
+
+  /// 恢复：并集合并（不删现有收藏/浏览），返回合并后的数量。
+  /// 文件格式不对时抛 FormatException，由调用方提示。
+  static Future<Map<String, int>> importBackup(dynamic data) async {
+    if (data is! Map) throw const FormatException('不是有效的备份文件');
+    if (data['app'] != backupApp || data['kind'] != 'backup') {
+      throw const FormatException('不是 Tsinho 游戏库的备份文件');
+    }
+    List<int> toInts(dynamic raw) {
+      final out = <int>[];
+      if (raw is List) {
+        for (final e in raw) {
+          if (e is num) {
+            out.add(e.toInt());
+          } else {
+            final v = int.tryParse('$e');
+            if (v != null) out.add(v);
+          }
+        }
+      }
+      return out;
+    }
+
+    // 收藏：并集
+    final curFavs = await favs();
+    curFavs.addAll(toInts(data['favs']));
+    await saveFavs(curFavs);
+
+    // 最近浏览：现有顺序在前，导入里没见过的追加在后
+    final curRecent = await recent();
+    final seen = curRecent.toSet();
+    final mergedRecent = <int>[...curRecent];
+    for (final id in toInts(data['recent'])) {
+      if (seen.add(id)) mergedRecent.add(id);
+    }
+    await setRecent(mergedRecent);
+
+    // 快照：导入的当旧值、现有的当新值（现有非空字段优先）
+    final curSnap = await snapshots();
+    final inSnap = data['game_snap'];
+    if (inSnap is Map) {
+      for (final e in inSnap.entries) {
+        final k = '${e.key}';
+        final v = e.value;
+        if (v is! Map) continue;
+        final cur = curSnap[k];
+        final oldMap = v.cast<String, dynamic>();
+        if (cur is Map) {
+          curSnap[k] = _mergeSnap(oldMap, cur.cast<String, dynamic>());
+        } else {
+          curSnap[k] = oldMap;
+        }
+      }
+      await _saveSnaps(curSnap);
+    }
+    return {'favs': curFavs.length, 'recent': mergedRecent.length};
+  }
+
   static Future<String?> stamp() async => (await _prefs).getString('data_stamp');
   static Future<void> setStamp(String v) async => (await _prefs).setString('data_stamp', v);
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../services/api.dart';
+import '../services/app_meta.dart';
 import 'theme.dart';
 import 'tip.dart';
 
@@ -10,16 +10,9 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  String _ver = '1.0.0';
-
-  @override
-  void initState() {
-    super.initState();
-    Api.json(Api.appRepo, 'version.json').then((v) {
-      final s = v?['version']?.toString();
-      if (s != null && mounted) setState(() => _ver = s);
-    });
-  }
+  // 2026-12-17：版本号用安装包自己的 kAppVersion（编译时注入），不再等远端 version.json ——
+  //   以前先显示默认的 1.0.0 再跳成最新版（站长截图反馈「先显示版本 1」）。
+  String _ver = kAppVersion;
 
   @override
   Widget build(BuildContext context) {
