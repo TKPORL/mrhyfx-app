@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/game.dart';
 import '../services/api.dart';
@@ -10,6 +9,7 @@ import 'announce.dart';
 import 'detail_page.dart';
 import 'enter.dart';
 import 'theme.dart';
+import 'cover_image.dart';
 
 class LibraryPage extends StatefulWidget {
   final Set<int> favs;
@@ -407,14 +407,12 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(11),
-                          child: CachedNetworkImage(
-                            imageUrl: g.cover,
+                          child: CoverImage(
+                            url: g.cover,
                             width: 96,
                             height: 96,
                             fit: BoxFit.cover,
-                            placeholder: (c, u) => SizedBox(width: 96, height: 96, child: ShimmerBox()),
-                            errorWidget: (c, u, e) =>
-                                SizedBox(width: 96, height: 96, child: ColoredBox(color: T.card2)),
+                            placeholder: (c) => SizedBox(width: 96, height: 96, child: ShimmerBox()),
                           ),
                         ),
                         SizedBox(height: 5),
@@ -638,12 +636,11 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CachedNetworkImage(
-              imageUrl: g.cover,
+            CoverImage(
+              url: g.cover,
               fit: BoxFit.cover,
-              fadeInDuration: Duration(milliseconds: 260),
-              placeholder: (c, u) => ShimmerBox(),
-              errorWidget: (c, u, e) => ColoredBox(color: T.card2),
+              fadeIn: Duration(milliseconds: 260),
+              placeholder: (c) => ShimmerBox(),
             ),
             DecoratedBox(
               decoration: BoxDecoration(

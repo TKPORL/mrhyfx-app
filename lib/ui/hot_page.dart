@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/game.dart';
 import '../services/api.dart';
@@ -6,6 +5,7 @@ import '../services/games_repo.dart';
 import 'detail_page.dart';
 import 'enter.dart';
 import 'theme.dart';
+import 'cover_image.dart';
 
 /// 热门：按站点下载量排序，每次进入都重新拉榜单（不吃缓存）
 class HotPage extends StatefulWidget {
@@ -133,12 +133,10 @@ class _HotPageState extends State<HotPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CachedNetworkImage(
-              imageUrl: g.cover,
+            CoverImage(
+              url: g.cover,
               fit: BoxFit.cover,
-              fadeInDuration: Duration(milliseconds: 240),
-              placeholder: (c, u) => ColoredBox(color: T.card2),
-              errorWidget: (c, u, e) => ColoredBox(color: T.card2),
+              placeholder: (c) => ColoredBox(color: T.card2),
             ),
             DecoratedBox(
               decoration: BoxDecoration(

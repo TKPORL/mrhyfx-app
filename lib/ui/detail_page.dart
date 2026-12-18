@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../services/img_cache.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +9,7 @@ import '../services/app_stats.dart';
 import '../services/games_repo.dart';
 import '../services/store.dart';
 import 'theme.dart';
+import 'cover_image.dart';
 import 'support.dart';
 import 'tip.dart';
 
@@ -222,11 +224,11 @@ class _DetailPageState extends State<DetailPage> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      CachedNetworkImage(
-                        imageUrl: g.cover,
+                      CoverImage(
+                        url: g.cover,
                         fit: BoxFit.cover,
-                        fadeInDuration: Duration(milliseconds: 240),
-                        errorWidget: (c, u, e) => ColoredBox(color: T.card2),
+                        delay: false,
+                        placeholder: (c) => ColoredBox(color: T.card2),
                       ),
                       IgnorePointer(
                         child: DecoratedBox(
@@ -288,6 +290,7 @@ class _DetailPageState extends State<DetailPage> {
                                 borderRadius: BorderRadius.circular(10),
                                 child: CachedNetworkImage(
                                   imageUrl: g.shots[i],
+                                  cacheManager: ImgCache.cover,
                                   width: 150,
                                   fit: BoxFit.cover,
                                   errorWidget: (a, b, d) => SizedBox(
@@ -340,13 +343,11 @@ class _DetailPageState extends State<DetailPage> {
                                       children: [
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(10),
-                                          child: CachedNetworkImage(
-                                            imageUrl: r.cover,
+                                          child: CoverImage(
+                                            url: r.cover,
                                             width: 92,
                                             height: 92,
                                             fit: BoxFit.cover,
-                                            errorWidget: (a, b, c2) => SizedBox(
-                                                width: 92, height: 92, child: ColoredBox(color: T.card2)),
                                           ),
                                         ),
                                         SizedBox(height: 6),

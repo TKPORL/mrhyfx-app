@@ -163,9 +163,6 @@ class _MePageState extends State<MePage> {
               _row(Icons.speed_rounded, Color(0xFF5E5CE6), '网盘不限速',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const ArticlePage(kind: 'download')))),
-              _row(Icons.grid_view_rounded, Color(0xFF64D2FF), '功能',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const InfoPage(kind: 'features')))),
               _row(Icons.help_outline_rounded, Color(0xFFFF9F0A), '常见问题',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const InfoPage(kind: 'faq')))),

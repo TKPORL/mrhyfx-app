@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/game.dart';
 import '../services/games_repo.dart';
@@ -6,6 +5,7 @@ import 'comments_page.dart';
 import 'detail_page.dart';
 import 'enter.dart';
 import 'theme.dart';
+import 'cover_image.dart';
 
 /// 求助帖专区：页面底部是最新，这里按 qztRank 升序（最新在前）展示全量
 class QztPage extends StatefulWidget {
@@ -128,12 +128,10 @@ class _QztPageState extends State<QztPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CachedNetworkImage(
-              imageUrl: g.cover,
+            CoverImage(
+              url: g.cover,
               fit: BoxFit.cover,
-              fadeInDuration: Duration(milliseconds: 240),
-              placeholder: (c, u) => ColoredBox(color: T.card2),
-              errorWidget: (c, u, e) => ColoredBox(color: T.card2),
+              placeholder: (c) => ColoredBox(color: T.card2),
             ),
             DecoratedBox(
               decoration: BoxDecoration(
