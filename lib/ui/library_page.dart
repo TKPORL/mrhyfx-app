@@ -16,7 +16,13 @@ class LibraryPage extends StatefulWidget {
   final Future<void> Function() onFavChanged;
   final bool onlyFav;
   final VoidCallback? onGoLibrary;
-  LibraryPage({super.key, required this.favs, required this.onFavChanged, this.onlyFav = false, this.onGoLibrary});
+  // 2026-12-18：最近浏览改成跟「我的收藏」一样的网格展示 → 直接传列表进来
+  final List<Game>? fixedList;
+  final String? fixedTitle;
+  final String? emptyTitle;
+  final String? emptyHint;
+  LibraryPage({super.key, required this.favs, required this.onFavChanged, this.onlyFav = false, this.onGoLibrary,
+    this.fixedList, this.fixedTitle, this.emptyTitle, this.emptyHint});
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -145,8 +151,10 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   }
 
   List<Game> get _shown {
-    var l = _all;
-    if (widget.onlyFav) {
+    var l = widget.fixedList ?? _all;
+    if (widget.fixedList != null) {
+      // 固定列表（最近浏览）：顺序按传来的顺序，只做搜索/筛选，不插求助帖
+    } else if (widget.onlyFav) {
       l = l.where((g) => widget.favs.contains(g.id)).toList();
       // 列表里没有的收藏（改 id / 被删）→ 用快照补上
       final extra = _snap.where((g) => widget.favs.contains(g.id)).toList();
@@ -185,7 +193,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       _noHit = false;
     }
     // 没有任何筛选时，把求助帖剩下的内容每隔 6 条插一条，融合进首页而不是单堆一处
-    if (!widget.onlyFav && _kw.isEmpty && _tag.isEmpty && _plat.isEmpty) {
+    if (widget.fixedList == null && !widget.onlyFav && _kw.isEmpty && _tag.isEmpty && _plat.isEmpty) {
       final rest = _all.where((g) => g.source == 'qzt' && g.qztRank > 10).toList()
         ..sort((a, b) => a.qztRank.compareTo(b.qztRank));
       return _interleave(l, rest, 6);
@@ -408,7 +416,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.onlyFav ? '我的收藏' : 'Tsinho 黄油站',
+                    Text(widget.fixedTitle ?? (widget.onlyFav ? '我的收藏' : 'Tsinho 黄油站'),
                         style: TextStyle(
                             fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
                     SizedBox(height: 4),
@@ -419,7 +427,9 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                                 : '正在加载全部游戏…（首次约 10 秒，之后秒开）')
                             : _noHit
                                 ? '没找到「$_kw」，先看看这 ${_shown.length} 款'
-                                : '${_all.length} 款在架 · 每日更新',
+                                : widget.fixedList != null
+                                    ? '${widget.fixedList!.length} 款'
+                                    : '${_all.length} 款在架 · 每日更新',
                         style: TextStyle(fontSize: 12.5, color: _noHit ? T.ac : T.tx3)),
                     // 2026-12-07：真实下载进度条。value=null 时是滚动的不确定态（缓存命中/无长度）
                     if (_loading) ...[
@@ -684,7 +694,9 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
             Text(
                 widget.onlyFav
                     ? '还没有收藏'
-                    : err != null
+                    : widget.fixedTitle != null
+                        ? (widget.emptyTitle ?? '还没有记录')
+                        : err != null
                         ? '没连上数据'
                         : '暂时没有数据',
                 style: TextStyle(fontSize: 15, color: T.tx2)),
@@ -692,7 +704,9 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
             Text(
                 widget.onlyFav
                     ? '在游戏封面右上角点一下心形，就会出现在这里'
-                    : err ?? '下拉可以刷新',
+                    : widget.fixedTitle != null
+                        ? (widget.emptyHint ?? '')
+                        : err ?? '下拉可以刷新',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5, color: T.tx3, height: 1.6)),
             if (widget.onlyFav && widget.onGoLibrary != null) ...[
