@@ -77,6 +77,75 @@ class _ArticlePageState extends State<ArticlePage> {
     }
   }
 
+  /// 2026-12-18：多链接工具弹窗——底部弹出「选择要访问的版本」，选完再打开。
+  Future<void> _pickLink(String name, List<Map<String, String>> options) async {
+    final opts = options
+        .where((o) => (o['url'] ?? '').isNotEmpty)
+        .toList();
+    if (opts.isEmpty) return;
+    if (opts.length == 1) {
+      await _openLink(opts.first['url']!);
+      return;
+    }
+    final picked = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      backgroundColor: T.card,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name.isEmpty ? '选择要访问的版本' : name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: T.tx)),
+                        const SizedBox(height: 2),
+                        Text('选择要访问的版本',
+                            style: TextStyle(fontSize: 12, color: T.tx3)),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(c),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(Icons.close_rounded, size: 20, color: T.tx3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final o in opts)
+              ListTile(
+                title: Text((o['label'] ?? '').isEmpty ? '打开' : o['label']!,
+                    style: TextStyle(fontSize: 14, color: T.tx)),
+                trailing: Icon(Icons.open_in_new_rounded, size: 16, color: T.tx3),
+                onTap: () => Navigator.pop(c, o),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    await _openLink(picked['url'] ?? '');
+  }
+
   Future<void> _openLink(String url) async {
     if (url.isEmpty || url.startsWith('#')) return;
     final abs = url.startsWith('http')
@@ -631,8 +700,23 @@ class _ArticlePageState extends State<ArticlePage> {
   Widget _pillCard(Map it) {
     final name = (it['name'] ?? '').toString();
     final url = (it['url'] ?? '').toString();
+    // 2026-12-18：多链接工具（吉里吉里2/ONScripter/mtool/一键汉化/IDM…）→ 点开先弹窗选版本
+    final pick = ((it['pick'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => {
+              'label': (e['label'] ?? '').toString(),
+              'url': (e['url'] ?? '').toString(),
+            })
+        .where((e) => (e['url'] ?? '').isNotEmpty)
+        .toList();
     return GestureDetector(
-      onTap: () => _openLink(url),
+      onTap: () {
+        if (pick.length > 1) {
+          _pickLink(name, pick);
+        } else {
+          _openLink(url);
+        }
+      },
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -767,7 +851,10 @@ class _ArticlePageState extends State<ArticlePage> {
             spacing: 6,
             runSpacing: 4,
             alignment: WrapAlignment.end,
-            children: btns.map((x) => _toolBtn(x)).toList(),
+            children: btns
+                .map((x) => _toolBtn(x, name,
+                    btns.where((b) => (b['kind'] ?? 'main') != 'dead' && ((b['url'] ?? '') as String).isNotEmpty).toList()))
+                .toList(),
           ),
         ],
       ),
@@ -805,7 +892,7 @@ class _ArticlePageState extends State<ArticlePage> {
     );
   }
 
-  Widget _toolBtn(Map b) {
+  Widget _toolBtn(Map b, [String toolName = '', List<Map>? multi]) {
     final label = (b['label'] ?? '下载').toString();
     final url = (b['url'] ?? '').toString();
     final kind = (b['kind'] ?? 'main').toString();
@@ -820,7 +907,21 @@ class _ArticlePageState extends State<ArticlePage> {
       fg = const Color(0xFF2E8B57);
     }
     return GestureDetector(
-      onTap: dead ? null : () => _openLink(url),
+      onTap: dead
+          ? null
+          : () {
+              // 2026-12-18：该工具在 tool-acts 里有 ≥2 个可点链接 → 点任一按钮先弹窗选版本
+              if (multi != null && multi.length > 1) {
+                _pickLink(toolName, multi
+                    .map((x) => {
+                          'label': (x['label'] ?? '').toString(),
+                          'url': (x['url'] ?? '').toString(),
+                        })
+                    .toList());
+              } else {
+                _openLink(url);
+              }
+            },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
