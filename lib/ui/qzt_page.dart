@@ -97,7 +97,7 @@ class _QztPageState extends State<QztPage> {
                     child: Center(child: CircularProgressIndicator(color: T.ac)))
               else
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(18, 0, 18, 120),
+                  padding: EdgeInsets.fromLTRB(18, 0, 18, 120 + MediaQuery.of(context).padding.bottom),
                   sliver: SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,

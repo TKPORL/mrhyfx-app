@@ -113,7 +113,7 @@ class _MePageState extends State<MePage> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 26, 16, 120),
+          padding: EdgeInsets.fromLTRB(16, 26, 16, 120 + MediaQuery.of(context).padding.bottom),
           children: [
             Center(
               child: Container(

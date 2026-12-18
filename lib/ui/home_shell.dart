@@ -80,10 +80,13 @@ class _PillNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final itemW = 74.0;
+    // 2026-12-18：底部给系统手势条/三键导航留出高度（以前 SafeArea 里再压 14，低端机底部按钮被挡）
+    final sysBottom = MediaQuery.of(context).padding.bottom;
     return SafeArea(
       top: false,
+      bottom: false,
       child: Padding(
-        padding: EdgeInsets.only(bottom: 14),
+        padding: EdgeInsets.only(bottom: 14 + sysBottom),
         child: Center(
           heightFactor: 1,
           child: Container(

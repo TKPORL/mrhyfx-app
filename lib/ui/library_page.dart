@@ -166,7 +166,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
       // 搜索/按类型筛必须搜全库，否则求助帖里 250 多条永远搜不到（2026-11-24 真实反馈）
       l = l.where((g) => g.source != 'qzt' || g.qztRank <= 10).toList();
     }
-    if (_tag.isNotEmpty) l = l.where((g) => g.tags.contains(_tag)).toList();
+    if (_tag.isNotEmpty) l = l.where((g) => _hitGroup(g, _tag)).toList();
     // 2026-12-04：平台筛选。数据里 platform 只有 'PC' / 'PC+安卓' / 空 三种
     if (_plat.isNotEmpty) l = l.where((g) => g.platform == _plat).toList();
     if (_kw.isNotEmpty) {
@@ -217,29 +217,60 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   }
 
   /// 从全部游戏里统计真实类型，按出现次数排序（不写死）
-  static final _tagNoise = {
-    '简介', '更新', '存档', '电脑', '电脑版', '汉化', '中文', '日系', '官方中文版',
-    '生肉', '动态', '步兵', '步兵版', '官中', '官中版', '新作', '全回想',
-  };
-
-  List<String> get _tags {
-    final count = <String, int>{};
-    for (final g in _all) {
-      for (final t in g.tags) {
-        final x = t.trim();
-        if (x.isEmpty) continue;
-        if (x.contains(' ')) continue;            // 「百度网盘 发布者备注」这类是整个介绍标题
-        if (x.length > 8) continue;
-        if (_tagNoise.contains(x)) continue;
-        if (RegExp(r'发布者|备注|网盘|链接|解压|出处|原名|别名').hasMatch(x)) continue;
-        count[x] = (count[x] ?? 0) + 1;
+  // ===== 2026-12-18：类型筛选归组成大类（站长：标签太乱，日式SLG/欧美SLG/AI汉化/官中步兵版…）=====
+  //   一组 = 名字 + 命中函数（只要标签里含关键字就算）。点 SLG 能看到所有 SLG 变体。
+  static bool _hasAny(Game g, List<String> keys) {
+    for (final t in g.tags) {
+      final up = t.toUpperCase();
+      for (final k in keys) {
+        if (up.contains(k)) return true;
       }
     }
-    // 只留下真正成类型的：至少出现 3 次且占比够，杂项自动沉底
-    final min = (_all.length * 0.004).round().clamp(3, 9999);
-    final list = count.entries.where((e) => e.value >= min).map((e) => e.key).toList()
-      ..sort((a, b) => count[b]!.compareTo(count[a]!));
-    return list.take(40).toList();
+    return false;
+  }
+
+  static bool _isCn(Game g) {
+    for (final t in g.tags) {
+      if (t.contains('汉化') || t.contains('官中') || t.contains('官方中文') || t.contains('中文')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 大类定义（顺序 = 展示顺序）；「其他」单独处理放最后兜底
+  static final _groups = <(String, bool Function(Game))>[
+    ('SLG', (Game g) => _hasAny(g, ['SLG'])),
+    ('RPG', (Game g) => _hasAny(g, ['RPG'])),
+    ('ADV', (Game g) => _hasAny(g, ['ADV'])),
+    ('ACT', (Game g) => _hasAny(g, ['ACT'])),
+    ('汉化', (Game g) => _isCn(g)),
+    ('动态', (Game g) => _hasAny(g, ['动态'])),
+    ('沙盒', (Game g) => _hasAny(g, ['沙盒'])),
+    ('NTR', (Game g) => _hasAny(g, ['NTR'])),
+  ];
+
+  static bool _hitGroup(Game g, String name) {
+    if (name == '其他') {
+      for (final e in _groups) {
+        if (e.$2(g)) return false;
+      }
+      return true;
+    }
+    for (final e in _groups) {
+      if (e.$1 == name) return e.$2(g);
+    }
+    return false;
+  }
+
+  /// 只展示实际有货的大类（数量 > 0）
+  List<String> get _tags {
+    final out = <String>[];
+    for (final e in _groups) {
+      if (_all.any((g) => _hitGroup(g, e.$1))) out.add(e.$1);
+    }
+    if (_all.isNotEmpty) out.add('其他');
+    return out;
   }
 
   @override
@@ -262,7 +293,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                   SliverToBoxAdapter(child: _header()),
                   if (_loading)
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(18, 11, 18, 130),
+                      padding: EdgeInsets.fromLTRB(18, 11, 18, 130 + MediaQuery.of(context).padding.bottom),
                       sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
@@ -283,7 +314,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
                     SliverFillRemaining(hasScrollBody: false, child: _empty())
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(18, 11, 18, 130),
+                      padding: EdgeInsets.fromLTRB(18, 11, 18, 130 + MediaQuery.of(context).padding.bottom),
                       sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
@@ -302,7 +333,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
             ),
             Positioned(
               right: 16,
-              bottom: 104,
+              bottom: 104 + MediaQuery.of(context).padding.bottom,
               child: IgnorePointer(
                 ignoring: !_showTop,
                 child: AnimatedSlide(
@@ -516,13 +547,18 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
   Future<void> _pickFilter() async {
     final tags = ['', ..._tags];
     const plats = ['', 'PC', 'PC+安卓'];
-    String plabel(String p) => p.isEmpty ? '全部' : (p == 'PC' ? 'PC 电脑' : '双端 PC+安卓');
+    String plabel(String p) => p.isEmpty ? '全部' : (p == 'PC' ? 'PC' : '安卓、PC+安卓');
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: T.card,
+      isScrollControlled: true, // 2026-12-18：内容多时可滚 + 限高，避免底部被系统三键导航挡住点不到
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (c) => SafeArea(
-        child: Padding(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 6),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.82),
+          child: Padding(
           padding: EdgeInsets.fromLTRB(18, 16, 18, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -552,8 +588,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
               SizedBox(height: 18),
               Text('按类型筛选', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: 320),
+              Flexible(
                 child: SingleChildScrollView(
                   child: Wrap(
                     spacing: 8,
@@ -578,6 +613,7 @@ class _LibraryPageState extends State<LibraryPage> with WidgetsBindingObserver {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
